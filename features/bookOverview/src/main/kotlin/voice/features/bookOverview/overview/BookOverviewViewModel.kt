@@ -319,9 +319,14 @@ class BookOverviewViewModel(
         listOfNotNull(heroBook) +
           books
             .filter {
-              it.category == BookCategory.CURRENT && !it.custom.hidden && it.id != heroBook?.id
+              it.category != BookCategory.FINISHED && !it.custom.hidden && it.id != heroBook?.id
             }
-            .sortedByDescending { it.content.lastPlayedAt }
+            // books in progress first, then the ones opened most recently
+            .sortedWith(
+              compareBy<Book> { it.category != BookCategory.CURRENT }
+                .thenByDescending { it.content.lastPlayedAt },
+            )
+            .take(7)
       }
     // the books after the hero in its series, in series order
     val upNextBooks =
