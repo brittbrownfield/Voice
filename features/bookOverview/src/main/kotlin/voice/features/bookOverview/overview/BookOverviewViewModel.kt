@@ -351,7 +351,7 @@ class BookOverviewViewModel(
       }
     // everything, for the Your library section
     val allEntries =
-      remember(books, library.books) { libraryEntries(books, library.books).values.flatten() }
+      remember(books, library.books) { libraryEntries(books, library.books.withoutBinauralTwins(keep = currentBook.id)).values.flatten() }
     val sortedBooks =
       remember(books) {
         books.filterNot { it.custom.hidden }.sortedWith(compareBy(NaturalOrderComparator.stringComparator) { it.name })
@@ -387,7 +387,7 @@ class BookOverviewViewModel(
     val entries =
       remember(books, library.books, coverFlowIds) {
         // the cover flow shows them
-        libraryEntries(books, library.books).mapValues { (_, entries) ->
+        libraryEntries(books, library.books.withoutBinauralTwins(keep = currentBook.id)).mapValues { (_, entries) ->
           entries.filterNot { it is LibraryEntry.Single && it.book.id in coverFlowIds }
         }
       }
