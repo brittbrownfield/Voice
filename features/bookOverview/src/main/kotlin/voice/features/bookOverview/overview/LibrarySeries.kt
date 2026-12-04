@@ -4,6 +4,7 @@ import kotlin.time.Instant
 import voice.core.common.comparator.NaturalOrderComparator
 import voice.core.data.Book
 import voice.core.data.BookCategory
+import voice.core.data.BookId
 import voice.core.data.SeriesOrder
 import voice.core.data.category
 import voice.core.data.nameKey
@@ -129,4 +130,16 @@ private fun BookCategory.entryComparator(): Comparator<LibraryEntry> =
 
 internal fun <T> List<T>.mostCommon(): T? {
   return groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+}
+
+private val Binaural = Regex("""\s*[(\[]\s*binaural\s*[)\]]\s*""", RegexOption.IGNORE_CASE)
+
+/**
+ * Leaves out a Binaural edition when the library also has the regular one, as only one of them is
+ * listened to. The book [keep] always stays, so the playing book doesn't leave the library.
+ */
+internal fun List<Book>.withoutBinauralTwins(keep: BookId?): List<Book> {
+  fun key(name: String) = Binaural.replace(name, " ").trim().lowercase()
+  val regular = filterNot { Binaural.containsMatchIn(it.name) }.mapTo(HashSet()) { key(it.name) }
+  return filterNot { it.id != keep && Binaural.containsMatchIn(it.name) && key(it.name) in regular }
 }

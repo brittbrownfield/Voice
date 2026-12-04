@@ -224,7 +224,9 @@ class BookOverviewViewModel(
         showHiddenBooks,
         showNotDownloadedBooks,
       ) {
-        library.shownBooks.filter { it.passesHiddenFilter() && it.passesNotDownloadedFilter() }
+        library.shownBooks
+          .filter { it.passesHiddenFilter() && it.passesNotDownloadedFilter() }
+          .withoutBinauralTwins(keep = currentBook.id)
       }
     // a deleted book can stay the current one
     val currentBookId = currentBook.id?.takeIf { id -> books.any { it.id == id } }
