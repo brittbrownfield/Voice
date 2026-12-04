@@ -1,0 +1,46 @@
+name: Build Voice Glow
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: glow-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/build_setup
+      - name: Build signed APK
+        env:
+          GLOW_KEY_PASSWORD: ${{ secrets.GLOW_KEY_PASSWORD }}
+        run: |
+          if [ -z "$GLOW_KEY_PASSWORD" ]; then
+            echo "::error::Add the GLOW_KEY_PASSWORD secret in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          ./gradlew :app:assembleFossRelease \
+            -Pvoice.versionCode=$((6000000 + GITHUB_RUN_NUMBER)) \
+            -Pvoice.versionName="glow-${GITHUB_RUN_NUMBER}" \
+            -Pandroid.injected.signing.store.file="$PWD/glow-signing/glow.keystore" \
+            -Pandroid.injected.signing.store.password="$GLOW_KEY_PASSWORD" \
+            -Pandroid.injected.signing.key.alias=glow \
+            -Pandroid.injected.signing.key.password="$GLOW_KEY_PASSWORD"
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$(ls app/build/outputs/apk/foss/release/*.apk | head -n 1)" voice-glow.apk
+          gh release delete glow-latest --yes --cleanup-tag || true
+          gh release create glow-latest voice-glow.apk \
+            --title "Voice Glow build ${GITHUB_RUN_NUMBER}" \
+            --notes "Built from commit ${GITHUB_SHA::7}." \
+            --latest

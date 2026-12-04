@@ -18,7 +18,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-private const val PACKAGE = "de.ph1b.audiobook"
+private const val PACKAGE = "glow.voice"
 private const val BOOK = "Book"
 private const val TIMEOUT = 30_000L
 
