@@ -2,6 +2,8 @@
 
 package voice.features.playbackScreen.view
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -89,8 +91,13 @@ internal fun ActionToolbar(
   val speedFormat = remember { DecimalFormat("0.0#") }
   HorizontalFloatingToolbar(
     expanded = true,
-    modifier = modifier,
-    colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
+    modifier =
+      modifier.border(1.dp, Color.White.copy(alpha = 0.16F), CircleShape),
+    colors =
+      FloatingToolbarDefaults.standardFloatingToolbarColors(
+        toolbarContainerColor = Color.White.copy(alpha = 0.12F),
+        toolbarContentColor = MaterialTheme.colorScheme.onSurface,
+      ),
   ) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
       val sleepTimerActive = sleepTimerState is BookPlayViewState.SleepTimerViewState.Enabled

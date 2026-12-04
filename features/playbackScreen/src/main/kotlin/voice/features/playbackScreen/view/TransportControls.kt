@@ -1,5 +1,10 @@
 package voice.features.playbackScreen.view
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import voice.core.ui.GlowHalo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -35,14 +40,23 @@ internal fun TransportControls(
       onClick = onRewindClick,
       modifier = Modifier.fillMaxHeight(0.72F).testTag("rewind"),
     )
-    PlayButton(
-      playing = playing,
-      onClick = onPlayClick,
-      modifier =
-        Modifier.playButtonSharedElementModifier(bookId)
-          .fillMaxHeight()
-          .aspectRatio(1F, matchHeightConstraintsFirst = true),
-    )
+    Box(
+      modifier = Modifier.fillMaxHeight().aspectRatio(1F, matchHeightConstraintsFirst = true),
+      contentAlignment = Alignment.Center,
+    ) {
+      GlowHalo(
+        color = MaterialTheme.colorScheme.primary,
+        shape = CircleShape,
+        blur = 36.dp,
+        alpha = 0.75F,
+        modifier = Modifier.fillMaxSize(0.9F),
+      )
+      PlayButton(
+        playing = playing,
+        onClick = onPlayClick,
+        modifier = Modifier.playButtonSharedElementModifier(bookId).fillMaxSize(),
+      )
+    }
     SkipButton(
       forward = true,
       amount = skipAmount,

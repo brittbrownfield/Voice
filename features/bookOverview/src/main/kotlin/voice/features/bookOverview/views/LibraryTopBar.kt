@@ -2,6 +2,7 @@
 
 package voice.features.bookOverview.views
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
@@ -100,6 +101,8 @@ internal fun LibraryTopBar(
         SearchBarDefaults.appBarWithSearchColors(
           searchBarColors = SearchBarDefaults.colors(containerColor = Color.Transparent),
           scrolledSearchBarContainerColor = Color.Transparent,
+          appBarContainerColor = Color.Transparent,
+          scrolledAppBarContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92F),
         ),
       scrollBehavior = scrollBehavior,
     )
@@ -132,7 +135,8 @@ private fun LibrarySearchPill(
         .fillMaxWidth()
         .height(SearchBarDefaults.InputFieldHeight),
     shape = shape,
-    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    color = Color.White.copy(alpha = 0.10F),
+    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16F)),
     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
   ) {
     Row(

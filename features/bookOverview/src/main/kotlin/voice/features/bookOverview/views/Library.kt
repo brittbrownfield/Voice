@@ -97,6 +97,7 @@ internal fun Library(
   onHiddenBooksClick: () -> Unit,
   onSelectionToggle: (List<BookId>) -> Unit,
   modifier: Modifier = Modifier,
+  onFocusedCoverChange: (String?) -> Unit = {},
 ) {
   var entered by rememberSaveable { mutableStateOf(false) }
   // an author can be in two sections, and only the tapped tile flies
@@ -117,24 +118,7 @@ internal fun Library(
     if (selection != null) onSelectionToggle(ids) else open()
   }
 
-  var focusedCover by remember { mutableStateOf(viewState.coverFlow.firstOrNull()?.value?.cover) }
-  val backdropAlpha by remember {
-    derivedStateOf {
-      if (gridState.firstVisibleItemIndex > 3) {
-        0F
-      } else {
-        val scrolled = gridState.firstVisibleItemIndex * 500 + gridState.firstVisibleItemScrollOffset
-        (1F - scrolled / 1400F).coerceIn(0F, 1F)
-      }
-    }
-  }
   Box(modifier) {
-  if (viewState.coverFlow.isNotEmpty()) {
-    GlowBackdrop(
-      cover = focusedCover,
-      modifier = Modifier.graphicsLayer { alpha = backdropAlpha },
-    )
-  }
   CenteredContent { centeredPadding ->
     val horizontalPadding = if (grid) 16.dp else centeredPadding
     // sections further down join the stagger at the same time, so they don't lag behind when
@@ -163,7 +147,7 @@ internal fun Library(
         }
       }
       val greetingIndex = entranceIndex()
-      item(key = "greeting", span = { GridItemSpan(maxLineSpan) }, contentType = "greeting") {
+      if (viewState.coverFlow.isEmpty()) item(key = "greeting", span = { GridItemSpan(maxLineSpan) }, contentType = "greeting") {
         LibraryGreeting(
           inProgressCount = viewState.inProgressCount,
           listenedThisWeek = viewState.listenedThisWeek,
@@ -190,7 +174,7 @@ internal fun Library(
             onBookClick = { id -> onItemClick(listOf(id)) { onBookClick(id) } },
             onBookLongClick = onBookLongClick,
             onPlayClick = onPlayClick,
-            onFocusedCoverChange = { focusedCover = it },
+            onFocusedCoverChange = onFocusedCoverChange,
             modifier = Modifier.entrance(entrance, index),
           )
         }

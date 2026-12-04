@@ -2,6 +2,12 @@
 
 package voice.features.bookOverview.views
 
+import java.util.Calendar
+import voice.core.ui.coverColorScheme
+import voice.core.ui.rememberCoverSeedColor
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.animateColorAsState
+import voice.core.ui.GlowHalo
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -70,6 +76,21 @@ internal fun GlowBackdrop(
   modifier: Modifier = Modifier,
 ) {
   val surface = MaterialTheme.colorScheme.surface
+  val seed = rememberCoverSeedColor(cover)
+  val wash by
+    animateColorAsState(
+      targetValue = seed?.let { coverColorScheme(it, dark = true).primary } ?: surface,
+      animationSpec = tween(600),
+      label = "wash",
+    )
+  Box(
+    Modifier.fillMaxSize()
+      .background(
+        Brush.verticalGradient(
+          listOf(wash.copy(alpha = 0.42F), wash.copy(alpha = 0.22F), wash.copy(alpha = 0.12F)),
+        ),
+      ),
+  )
   Crossfade(targetState = cover, animationSpec = tween(600), modifier = modifier) { shown ->
     Box(Modifier.fillMaxWidth().height(560.dp)) {
       AsyncImage(
@@ -82,7 +103,11 @@ internal fun GlowBackdrop(
         Modifier.fillMaxSize()
           .background(
             Brush.verticalGradient(
-              listOf(surface.copy(alpha = 0.35F), surface.copy(alpha = 0.6F), surface),
+              listOf(
+                surface.copy(alpha = 0.25F),
+                surface.copy(alpha = 0.45F),
+                surface.copy(alpha = 0F),
+              ),
             ),
           ),
       )
@@ -99,12 +124,17 @@ internal fun GlowCover(
   modifier: Modifier = Modifier,
 ) {
   Box(modifier) {
-    Box(
-      Modifier.fillMaxSize()
-        .padding(10.dp)
-        .graphicsLayer { alpha = glowStrength }
-        .blur(32.dp, BlurredEdgeTreatment.Unbounded)
-        .background(glow.copy(alpha = 0.85F), CoverShape),
+    GlowHalo(
+      color = glow,
+      shape = CoverShape,
+      blur = 44.dp,
+      alpha = 0.95F,
+      modifier =
+        Modifier.fillMaxSize().graphicsLayer {
+          alpha = glowStrength
+          scaleX = 1.08F
+          scaleY = 1.08F
+        },
     )
     BookCover(
       bookId = book.id,
@@ -140,6 +170,17 @@ internal fun GlowCoverFlow(
   CoverTheme(cover = focused.cover) {
     val glow = MaterialTheme.colorScheme.primary
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+      Text(
+        text = stringResource(greetingRes()).uppercase(),
+        style = MaterialTheme.typography.labelMediumEmphasized,
+        color = glow,
+        modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
+      )
+      Text(
+        text = stringResource(R.string.library_continue_listening),
+        style = MaterialTheme.typography.headlineSmallEmphasized.bookText(),
+        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 4.dp),
+      )
       BoxWithConstraints(Modifier.fillMaxWidth()) {
         val coverSize: Dp = (maxWidth * 0.62F).coerceAtMost(300.dp)
         val side = (maxWidth - coverSize) / 2
@@ -185,15 +226,16 @@ internal fun GlowCoverFlow(
       Spacer(Modifier.height(8.dp))
       Text(
         text = focused.name,
-        style = MaterialTheme.typography.headlineSmallEmphasized.bookText(),
+        style = MaterialTheme.typography.titleLargeEmphasized.bookText(),
         textAlign = TextAlign.Center,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(horizontal = 24.dp),
       )
-      if (focused.author != null) {
+      val byline = listOfNotNull(focused.author, focused.series).joinToString(" · ")
+      if (byline.isNotEmpty()) {
         Text(
-          text = focused.author,
+          text = byline,
           style = MaterialTheme.typography.bodyLarge.bookText(),
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           maxLines = 1,
@@ -235,10 +277,12 @@ internal fun GlowCoverFlow(
         ) {
           Spacer(Modifier.size(48.dp))
           Box(contentAlignment = Alignment.Center) {
-            Box(
-              Modifier.size(72.dp)
-                .blur(24.dp, BlurredEdgeTreatment.Unbounded)
-                .background(glow.copy(alpha = 0.7F), CircleShape),
+            GlowHalo(
+              color = glow,
+              shape = CircleShape,
+              blur = 30.dp,
+              alpha = 0.9F,
+              modifier = Modifier.size(100.dp),
             )
             PlayButton(
               playing = playing && focused.id == currentBookId,
@@ -261,6 +305,14 @@ internal fun GlowCoverFlow(
   }
 }
 
+private fun greetingRes(): Int =
+  when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+    in 5..11 -> R.string.library_greeting_morning
+    in 12..16 -> R.string.library_greeting_afternoon
+    in 17..21 -> R.string.library_greeting_evening
+    else -> R.string.library_greeting_night
+  }
+
 private fun pageDistance(
   currentPage: Int,
   offsetFraction: Float,
@@ -273,13 +325,22 @@ private fun GlowProgress(
   glow: Color,
   modifier: Modifier = Modifier,
 ) {
-  Box(modifier.height(6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12F))) {
+  val shown = progress.coerceIn(0.02F, 1F)
+  Box(modifier.height(14.dp), contentAlignment = Alignment.CenterStart) {
     Box(
-      Modifier.fillMaxHeight()
-        .fillMaxWidth(progress.coerceIn(0F, 1F))
+      Modifier.fillMaxWidth()
+        .height(6.dp)
         .clip(CircleShape)
-        .background(glow),
+        .background(Color.White.copy(alpha = 0.14F)),
     )
+    GlowHalo(
+      color = glow,
+      shape = CircleShape,
+      blur = 8.dp,
+      alpha = 0.9F,
+      modifier = Modifier.fillMaxWidth(shown).height(8.dp),
+    )
+    Box(Modifier.fillMaxWidth(shown).height(6.dp).clip(CircleShape).background(glow))
   }
 }
 

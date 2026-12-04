@@ -1,5 +1,13 @@
 package voice.features.playbackScreen.view
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.layout.ContentScale
+import voice.core.ui.rememberCoverThumbnailRequest
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +70,20 @@ internal fun BookPlayView(
       clock = { clock.value },
       showStars = viewState.sleepTimerState is BookPlayViewState.SleepTimerViewState.Enabled,
       modifier = Modifier.fillMaxSize(),
+    )
+    AsyncImage(
+      model = rememberCoverThumbnailRequest(viewState.cover),
+      contentDescription = null,
+      contentScale = ContentScale.Crop,
+      modifier = Modifier.fillMaxSize().blur(90.dp).graphicsLayer { alpha = 0.55F },
+    )
+    Box(
+      Modifier.fillMaxSize()
+        .background(
+          Brush.verticalGradient(
+            listOf(Color.Black.copy(alpha = 0.2F), Color.Black.copy(alpha = 0.6F)),
+          ),
+        ),
     )
     Scaffold(
       containerColor = Color.Transparent,

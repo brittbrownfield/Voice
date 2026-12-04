@@ -1,5 +1,10 @@
 package voice.features.playbackScreen.view
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
+import voice.core.ui.GlowHalo
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -93,6 +98,14 @@ internal fun PlaybackCover(
   // transitions
   val shape = RoundedCornerShape(PercentCornerSize(cornerPercent))
   val glow = MaterialTheme.colorScheme.primary
+  val breath by
+    rememberInfiniteTransition(label = "glowBreath")
+      .animateFloat(
+        initialValue = 0.55F,
+        targetValue = 1F,
+        animationSpec = infiniteRepeatable(tween(2600), RepeatMode.Reverse),
+        label = "glowBreathValue",
+      )
 
   val offsetX = remember { Animatable(0F) }
   var width by remember { mutableIntStateOf(1) }
@@ -171,6 +184,19 @@ internal fun PlaybackCover(
           }
         },
   ) {
+    GlowHalo(
+      color = glow,
+      shape = shape,
+      blur = 48.dp,
+      alpha = 0.9F,
+      modifier =
+        Modifier.fillMaxSize().graphicsLayer {
+          alpha = if (playing) breath else 0.45F
+          val glowScale = if (playing) 1.04F + 0.04F * breath else 1.02F
+          scaleX = glowScale
+          scaleY = glowScale
+        },
+    )
     AsyncImage(
       modifier =
         Modifier.fillMaxSize()

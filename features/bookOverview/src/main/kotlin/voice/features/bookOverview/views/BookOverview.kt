@@ -2,6 +2,10 @@
 
 package voice.features.bookOverview.views
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -255,8 +259,28 @@ internal fun BookOverview(
         if (!scrolled) scrollBehavior.scrollState.contentOffset = 0F
       }
   }
+  var focusedCover by remember { mutableStateOf<String?>(null) }
+  val backdropAlpha by remember {
+    derivedStateOf {
+      if (gridState.firstVisibleItemIndex > 3) {
+        0F
+      } else {
+        val scrolled =
+          gridState.firstVisibleItemIndex * 500 + gridState.firstVisibleItemScrollOffset
+        (1F - scrolled / 1400F).coerceIn(0F, 1F)
+      }
+    }
+  }
+  Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+  if (viewState.coverFlow.isNotEmpty()) {
+    GlowBackdrop(
+      cover = focusedCover ?: viewState.coverFlow.first().value.cover,
+      modifier = Modifier.graphicsLayer { alpha = backdropAlpha },
+    )
+  }
   Scaffold(
-    modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+    containerColor = Color.Transparent,
     topBar = {
       // while selecting, a new count doesn't swap the bar
       AnimatedContent(
@@ -340,6 +364,7 @@ internal fun BookOverview(
         onShowFoldersClick = onShowFoldersClick,
         onHiddenBooksClick = { showFilterSheet = true },
         onSelectionToggle = onSelectionToggle,
+        onFocusedCoverChange = { focusedCover = it },
       )
       AnimatedContent(
         targetState = viewState.selection,
@@ -364,6 +389,7 @@ internal fun BookOverview(
         }
       }
     }
+  }
   }
   if (showFilterSheet) {
     LibraryFilterSheet(

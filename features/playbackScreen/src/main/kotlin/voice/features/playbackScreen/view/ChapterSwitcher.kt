@@ -2,6 +2,8 @@
 
 package voice.features.playbackScreen.view
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -66,7 +68,8 @@ internal fun ChapterSwitcher(
       onClick = onChapterClick,
       modifier = Modifier.weight(1F).heightIn(min = 56.dp),
       shape = MaterialTheme.shapes.largeIncreased,
-      color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85F),
+      color = Color.White.copy(alpha = 0.10F),
+      border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14F)),
     ) {
       Row(
         modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
