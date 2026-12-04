@@ -247,7 +247,43 @@ internal fun Library(
           )
         }
       }
-      BookCategory.entries.forEach { category ->
+      if (glowShelves && viewState.allSeries.isNotEmpty()) {
+        item(key = "yourSeries", span = { GridItemSpan(maxLineSpan) }, contentType = "shelf") {
+          Column {
+            Text(
+              text = stringResource(UiR.string.glow_your_series),
+              style = MaterialTheme.typography.titleLargeEmphasized.bookText(),
+              modifier = Modifier.padding(top = 32.dp, bottom = 12.dp, start = 4.dp),
+            )
+            LazyRow(
+              horizontalArrangement = Arrangement.spacedBy(12.dp),
+              contentPadding = PaddingValues(horizontal = 4.dp),
+            ) {
+              items(items = viewState.allSeries, key = { item -> item.key }) { item ->
+                if (item is LibraryItem.Series) {
+                  GridSeries(
+                    series = item.series,
+                    onClick = {
+                      onItemClick(item.series.bookIds) { onSeriesClick(item.series.name) }
+                    },
+                    onLongClick = { onSeriesLongClick(item.series.name) },
+                    selected = selected(item.series.bookIds),
+                    modifier =
+                      Modifier.width(ShelfTileWidth + 24.dp)
+                        .clip(GlassCardShape)
+                        .background(Color.White.copy(alpha = 0.08F))
+                        .border(1.dp, Color.White.copy(alpha = 0.14F), GlassCardShape)
+                        .padding(12.dp),
+                  )
+                }
+              }
+            }
+          }
+        }
+      }
+      // the Your library section below shows every book, so the sections are only for the classic
+      // layout
+      BookCategory.entries.filter { !glowShelves }.forEach { category ->
         val items = viewState.sections[category].orEmpty()
         if (items.isEmpty()) return@forEach
         val finished = category == BookCategory.FINISHED

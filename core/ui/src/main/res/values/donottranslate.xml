@@ -5,4 +5,5 @@
   <string name="glow_tab_books" translatable="false">Books</string>
   <string name="glow_tab_series" translatable="false">Series</string>
   <string name="glow_tab_authors" translatable="false">Authors</string>
+  <string name="glow_your_series" translatable="false">Your series</string>
 </resources>
