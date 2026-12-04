@@ -42,6 +42,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
@@ -172,6 +174,16 @@ internal fun GlowCoverFlow(
   val pagerState = rememberPagerState(pageCount = { books.size })
   val scope = rememberCoroutineScope()
   val focused = books[pagerState.currentPage.coerceIn(0, books.lastIndex)].value
+  // starting a book moves it to the front, so the focus follows the book instead of the position
+  var keepFocusOn by remember { mutableStateOf<BookId?>(null) }
+  LaunchedEffect(pagerState.settledPage) {
+    keepFocusOn = books.getOrNull(pagerState.settledPage)?.value?.id
+  }
+  val ids = books.map { it.value.id }
+  LaunchedEffect(ids) {
+    val index = ids.indexOf(keepFocusOn)
+    if (index >= 0 && index != pagerState.currentPage) pagerState.scrollToPage(index)
+  }
   LaunchedEffect(focused.cover) { onFocusedCoverChange(focused.cover) }
   CoverTheme(cover = focused.cover) {
     val glow = MaterialTheme.colorScheme.primary
@@ -303,7 +315,12 @@ internal fun GlowCoverFlow(
             )
             PlayButton(
               playing = playing && focused.id == currentBookId,
-              onClick = { onPlayClick(focused.id) },
+              onClick = {
+                val starting = !(playing && focused.id == currentBookId)
+                keepFocusOn = focused.id
+                onPlayClick(focused.id)
+                if (starting) onBookClick(focused.id)
+              },
               size = 76.dp,
             )
           }
