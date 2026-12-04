@@ -188,7 +188,7 @@ internal fun GlowCoverFlow(
         modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 4.dp),
       )
       BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val coverSize: Dp = (maxWidth * 0.62F).coerceAtMost(300.dp)
+        val coverSize: Dp = (maxWidth * 0.58F).coerceAtMost(290.dp)
         val side = (maxWidth - coverSize) / 2
         HorizontalPager(
           state = pagerState,
@@ -208,6 +208,8 @@ internal fun GlowCoverFlow(
                       (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
                     val distance = offset.absoluteValue.coerceAtMost(1F)
                     rotationY = (offset * 45F).coerceIn(-50F, 50F)
+                    // pull the side covers in, so they peek out from behind the focused one
+                    translationX = offset.coerceIn(-1.5F, 1.5F) * size.width * 0.32F
                     val scale = 1F - 0.24F * distance
                     scaleX = scale
                     scaleY = scale
