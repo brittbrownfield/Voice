@@ -2,6 +2,9 @@
 
 package voice.features.playbackScreen.view
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -103,7 +106,7 @@ private fun TopBarButton(
 ) {
   FilledTonalIconButton(
     onClick = onClick,
-    modifier = modifier,
+    modifier = modifier.border(1.dp, Color.White.copy(alpha = 0.16F), CircleShape),
     shapes = IconButtonDefaults.shapes(),
     colors = topBarButtonColors(),
   ) {
@@ -117,5 +120,6 @@ private fun TopBarButton(
 @Composable
 private fun topBarButtonColors(): IconButtonColors =
   IconButtonDefaults.filledTonalIconButtonColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.9F),
+    containerColor = Color.White.copy(alpha = 0.12F),
+    contentColor = MaterialTheme.colorScheme.onSurface,
   )

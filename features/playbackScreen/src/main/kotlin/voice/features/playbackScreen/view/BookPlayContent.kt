@@ -2,6 +2,9 @@
 
 package voice.features.playbackScreen.view
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.Text
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.expandVertically
@@ -396,18 +399,22 @@ private fun TitleBlock(
   onAuthorClick: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  Column(modifier = modifier) {
-    MarqueeText(
+  Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Text(
       text = title,
       style = MaterialTheme.typography.headlineSmallEmphasized.bookText(),
-      bleed = HORIZONTAL_PADDING,
+      textAlign = TextAlign.Center,
+      maxLines = 2,
+      overflow = TextOverflow.Ellipsis,
     )
     if (author != null) {
-      MarqueeText(
+      Text(
         text = author,
         style = MaterialTheme.typography.titleMedium.bookText(),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        bleed = HORIZONTAL_PADDING,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier.clickable(role = Role.Button) { onAuthorClick(author) },
       )
     }

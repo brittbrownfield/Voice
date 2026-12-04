@@ -2,6 +2,8 @@
 
 package voice.features.playbackScreen.view
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -90,8 +92,9 @@ internal fun SkipButton(
       modifier =
         Modifier.fillMaxHeight().aspectRatio(widthRatio, matchHeightConstraintsFirst = true),
       shape = RoundedCornerShape(percent = cornerPercent.roundToInt()),
-      color = MaterialTheme.colorScheme.secondaryContainer,
-      contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+      color = Color.White.copy(alpha = 0.12F),
+      contentColor = MaterialTheme.colorScheme.onSurface,
+      border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16F)),
       interactionSource = interactionSource,
     ) {
       Box(contentAlignment = Alignment.Center) {

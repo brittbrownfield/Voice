@@ -39,6 +39,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -296,7 +297,11 @@ internal fun GlowCoverFlow(
           horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
           if (focused.id == currentBookId) {
-            FilledTonalIconButton(onClick = onRewindClick, modifier = Modifier.size(48.dp)) {
+            FilledTonalIconButton(
+              onClick = onRewindClick,
+              modifier = Modifier.size(48.dp).border(1.dp, GlassRim, CircleShape),
+              colors = glassButtonColors(),
+            ) {
               Icon(
                 painter = painterResource(UiR.drawable.ic_replay),
                 contentDescription = stringResource(R.string.playback_action_rewind),
@@ -326,7 +331,8 @@ internal fun GlowCoverFlow(
           }
           FilledTonalIconButton(
             onClick = { onBookClick(focused.id) },
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(48.dp).border(1.dp, GlassRim, CircleShape),
+            colors = glassButtonColors(),
           ) {
             Icon(
               painter = painterResource(UiR.drawable.ic_chevron_right),
@@ -446,6 +452,15 @@ internal fun UpNextShelf(
 }
 
 internal val ShelfTileWidth = 132.dp
+
+private val GlassRim = Color.White.copy(alpha = 0.16F)
+
+@Composable
+private fun glassButtonColors() =
+  IconButtonDefaults.filledTonalIconButtonColors(
+    containerColor = Color.White.copy(alpha = 0.12F),
+    contentColor = MaterialTheme.colorScheme.onSurface,
+  )
 
 private val SeriesNumber = Regex("""\d+(\.\d+)?(?=\D*$)""")
 

@@ -2,6 +2,8 @@
 
 package voice.features.playbackScreen.view
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedContent
@@ -56,8 +58,14 @@ internal fun ChapterSwitcher(
     FilledTonalIconButton(
       onClick = onSkipToPrevious,
       shapes = IconButtonDefaults.shapes(),
+      colors = IconButtonDefaults.filledTonalIconButtonColors(
+          containerColor = Color.White.copy(alpha = 0.12F),
+          contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
       modifier =
-        Modifier.size(IconButtonDefaults.mediumContainerSize()).testTag("previous_chapter"),
+        Modifier.size(IconButtonDefaults.mediumContainerSize())
+          .border(1.dp, Color.White.copy(alpha = 0.16F), CircleShape)
+          .testTag("previous_chapter"),
     ) {
       Icon(
         painter = painterResource(UiR.drawable.ic_skip_previous),
@@ -115,7 +123,13 @@ internal fun ChapterSwitcher(
     FilledTonalIconButton(
       onClick = onSkipToNext,
       shapes = IconButtonDefaults.shapes(),
-      modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
+      colors = IconButtonDefaults.filledTonalIconButtonColors(
+          containerColor = Color.White.copy(alpha = 0.12F),
+          contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+      modifier =
+        Modifier.size(IconButtonDefaults.mediumContainerSize())
+          .border(1.dp, Color.White.copy(alpha = 0.16F), CircleShape),
     ) {
       Icon(
         painter = painterResource(UiR.drawable.ic_skip_next),
