@@ -260,6 +260,21 @@ internal fun Library(
               contentPadding = PaddingValues(horizontal = 4.dp),
             ) {
               items(items = viewState.allSeries, key = { item -> item.key }) { item ->
+                val glassCard =
+                  Modifier.width(ShelfTileWidth + 24.dp)
+                    .clip(GlassCardShape)
+                    .background(Color.White.copy(alpha = 0.08F))
+                    .border(1.dp, Color.White.copy(alpha = 0.14F), GlassCardShape)
+                    .padding(12.dp)
+                if (item is LibraryItem.Book) {
+                  GridBook(
+                    book = item.state.value,
+                    onBookClick = { id -> onItemClick(listOf(id)) { onBookClick(id) } },
+                    onBookLongClick = onBookLongClick,
+                    selected = selected(listOf(item.id)),
+                    modifier = glassCard,
+                  )
+                }
                 if (item is LibraryItem.Series) {
                   GridSeries(
                     series = item.series,

@@ -356,13 +356,25 @@ class BookOverviewViewModel(
       remember(books) {
         books.filterNot { it.custom.hidden }.sortedWith(compareBy(NaturalOrderComparator.stringComparator) { it.name })
       }
-    val allSeries =
-      remember(books) {
-        books
-          .filterNot { it.custom.hidden }
-          .series()
-          .sortedWith(compareBy(NaturalOrderComparator.stringComparator) { it.name })
-          .map { LibraryItem.Series(it.toStackViewState()) }
+    // series and the books in none, as on a shelf
+    val shelfEntries =
+      remember(allEntries) {
+        allEntries
+          .filterNot { it is LibraryEntry.Single && it.book.custom.hidden }
+          .distinctBy {
+            when (it) {
+              is LibraryEntry.Single -> it.book.id.value
+              is LibraryEntry.Stack -> "series:" + it.series.key
+            }
+          }
+          .sortedWith(
+            compareBy(NaturalOrderComparator.stringComparator) {
+              when (it) {
+                is LibraryEntry.Single -> it.book.name
+                is LibraryEntry.Stack -> it.series.name
+              }
+            },
+          )
       }
     val allAuthors =
       remember(allEntries) {
@@ -403,7 +415,14 @@ class BookOverviewViewModel(
       upNextShelf = upNextBooks.map { book -> key(book.id) { book.itemState() } },
       upNextSeries = heroBook?.seriesName.takeIf { upNextBooks.isNotEmpty() },
       allBooks = sortedBooks.map { book -> key(book.id) { LibraryItem.Book(book.id, book.itemState()) } },
-      allSeries = allSeries,
+      allSeries =
+        shelfEntries.map { entry ->
+          when (entry) {
+            is LibraryEntry.Single ->
+              key(entry.book.id) { LibraryItem.Book(entry.book.id, entry.book.itemState()) }
+            is LibraryEntry.Stack -> LibraryItem.Series(entry.series.toStackViewState())
+          }
+        },
       allAuthors = allAuthors,
       upNext = upNext != null,
       inProgressCount = inProgressCount,
