@@ -9,6 +9,7 @@ import voice.core.data.SeriesOrder
 import voice.core.data.category
 import voice.core.data.nameKey
 import voice.core.data.seriesName
+import voice.core.data.seriesPart
 
 internal class Series(
   val key: String,
@@ -141,5 +142,20 @@ private val Binaural = Regex("""\s*[(\[]\s*binaural\s*[)\]]\s*""", RegexOption.I
 internal fun List<Book>.withoutBinauralTwins(keep: BookId?): List<Book> {
   fun key(name: String) = Binaural.replace(name, " ").trim().lowercase()
   val regular = filterNot { Binaural.containsMatchIn(it.name) }.mapTo(HashSet()) { key(it.name) }
-  return filterNot { it.id != keep && Binaural.containsMatchIn(it.name) && key(it.name) in regular }
+  val withoutTwins =
+    filterNot { it.id != keep && Binaural.containsMatchIn(it.name) && key(it.name) in regular }
+  // two copies of the same book in a series, named differently: the one in use stays, else the
+  // regular one
+  val preferred =
+    compareByDescending<Book> { it.id == keep }
+      .thenByDescending { it.position > 0 }
+      .thenBy { Binaural.containsMatchIn(it.name) }
+  val dropped =
+    withoutTwins
+      .filter { it.seriesName != null && it.seriesPart != null }
+      .groupBy { nameKey(it.seriesName!!) to it.seriesPart }
+      .values
+      .flatMap { copies -> copies.sortedWith(preferred).drop(1) }
+      .mapTo(HashSet()) { it.id }
+  return withoutTwins.filterNot { it.id in dropped }
 }
