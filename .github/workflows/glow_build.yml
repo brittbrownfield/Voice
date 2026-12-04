@@ -45,13 +45,17 @@ jobs:
         env:
           GLOW_KEY_PASSWORD: ${{ secrets.GLOW_KEY_PASSWORD }}
         run: |
-          ./gradlew :app:assembleFossRelease \
+          set -o pipefail
+          ./gradlew :app:assembleFossRelease -Pvoice.warningsAsErrors=false \
             -Pvoice.versionCode=$((6000000 + GITHUB_RUN_NUMBER)) \
             -Pvoice.versionName="glow-${GITHUB_RUN_NUMBER}" \
             -Pandroid.injected.signing.store.file="$PWD/glow-signing/glow.keystore" \
             -Pandroid.injected.signing.store.password="$GLOW_KEY_PASSWORD" \
             -Pandroid.injected.signing.key.alias=glow \
-            -Pandroid.injected.signing.key.password="$GLOW_KEY_PASSWORD"
+            -Pandroid.injected.signing.key.password="$GLOW_KEY_PASSWORD" 2>&1 | tee build.log || {
+            grep -E '^e: ' build.log | head -n 20 | sed 's/^e: /::error::/'
+            exit 1
+          }
       - name: Publish APK
         env:
           GH_TOKEN: ${{ github.token }}

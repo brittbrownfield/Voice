@@ -10,6 +10,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -34,12 +35,14 @@ import voice.core.common.MainScope
 import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookId
+import voice.core.data.SeriesOrder
 import voice.core.data.category
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.FolderType
 import voice.core.data.isRemote
 import voice.core.data.nextInSeries
 import voice.core.data.repo.BookRepository
+import voice.core.data.seriesName
 import voice.core.data.store.CurrentBookStore
 import voice.core.documentfile.nameWithoutExtension
 import voice.core.kioskmode.DemoAudiobook
@@ -310,11 +313,40 @@ class BookOverviewViewModel(
           ?.let(library.books::nextInSeries)
       }
     val heroBook = upNext ?: currentBookItem
+    // the cover flow: the hero first, then the other books in progress
+    val coverFlowBooks =
+      remember(books, heroBook) {
+        listOfNotNull(heroBook) +
+          books
+            .filter {
+              it.category == BookCategory.CURRENT && !it.custom.hidden && it.id != heroBook?.id
+            }
+            .sortedByDescending { it.content.lastPlayedAt }
+      }
+    // the books after the hero in its series, in series order
+    val upNextBooks =
+      remember(books, heroBook) {
+        val hero = heroBook
+        val seriesName = hero?.seriesName
+        if (hero == null || seriesName == null) {
+          emptyList()
+        } else {
+          books
+            .inSeries(seriesName)
+            .filter {
+              SeriesOrder.compare(it, hero) > 0 &&
+                it.category != BookCategory.FINISHED &&
+                !it.custom.hidden
+            }
+            .sortedWith(SeriesOrder)
+        }
+      }
+    val coverFlowIds = remember(coverFlowBooks) { coverFlowBooks.map { it.id }.toSet() }
     val entries =
-      remember(books, library.books, heroBook?.id) {
-        // the Continue listening card shows it
+      remember(books, library.books, coverFlowIds) {
+        // the cover flow shows them
         libraryEntries(books, library.books).mapValues { (_, entries) ->
-          entries.filterNot { it is LibraryEntry.Single && it.book.id == heroBook?.id }
+          entries.filterNot { it is LibraryEntry.Single && it.book.id in coverFlowIds }
         }
       }
     val authors =
@@ -337,6 +369,9 @@ class BookOverviewViewModel(
           }
           .filterValues { it.isNotEmpty() },
       hero = heroBook?.itemState(),
+      coverFlow = coverFlowBooks.map { book -> key(book.id) { book.itemState() } },
+      upNextShelf = upNextBooks.map { book -> key(book.id) { book.itemState() } },
+      upNextSeries = heroBook?.seriesName.takeIf { upNextBooks.isNotEmpty() },
       upNext = upNext != null,
       inProgressCount = inProgressCount,
       currentBookId = currentBookId,

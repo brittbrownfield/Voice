@@ -12,6 +12,9 @@ import voice.features.bookOverview.select.SelectionViewState
 data class BookOverviewViewState(
   val sections: Map<BookCategory, List<LibraryItem>>,
   val hero: State<BookOverviewItemViewState>?,
+  val coverFlow: List<State<BookOverviewItemViewState>> = emptyList(),
+  val upNextShelf: List<State<BookOverviewItemViewState>> = emptyList(),
+  val upNextSeries: String? = null,
   val inProgressCount: Int,
   val currentBookId: BookId?,
   val layoutMode: BookOverviewLayoutMode,

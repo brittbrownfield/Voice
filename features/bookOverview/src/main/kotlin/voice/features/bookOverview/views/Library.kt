@@ -3,6 +3,12 @@
 package voice.features.bookOverview.views
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -101,7 +107,9 @@ internal fun Library(
   if (loading) return
   val entrance = rememberEntranceState(animate = !entered)
   LaunchedEffect(Unit) { entered = true }
-  val grid = viewState.layoutMode == BookOverviewLayoutMode.Grid
+  // the library shows each section as a row of covers
+  val glowShelves = true
+  val grid = !glowShelves && viewState.layoutMode == BookOverviewLayoutMode.Grid
   val hero = viewState.hero
   val selection = viewState.selection
   val selected: (List<BookId>) -> Boolean? = { ids -> selection?.ids?.containsAll(ids) }
@@ -109,7 +117,25 @@ internal fun Library(
     if (selection != null) onSelectionToggle(ids) else open()
   }
 
-  CenteredContent(modifier = modifier) { centeredPadding ->
+  var focusedCover by remember { mutableStateOf(viewState.coverFlow.firstOrNull()?.value?.cover) }
+  val backdropAlpha by remember {
+    derivedStateOf {
+      if (gridState.firstVisibleItemIndex > 3) {
+        0F
+      } else {
+        val scrolled = gridState.firstVisibleItemIndex * 500 + gridState.firstVisibleItemScrollOffset
+        (1F - scrolled / 1400F).coerceIn(0F, 1F)
+      }
+    }
+  }
+  Box(modifier) {
+  if (viewState.coverFlow.isNotEmpty()) {
+    GlowBackdrop(
+      cover = focusedCover,
+      modifier = Modifier.graphicsLayer { alpha = backdropAlpha },
+    )
+  }
+  CenteredContent { centeredPadding ->
     val horizontalPadding = if (grid) 16.dp else centeredPadding
     // sections further down join the stagger at the same time, so they don't lag behind when
     // scrolled to
@@ -153,7 +179,42 @@ internal fun Library(
           EmptyLibrary(onShowFoldersClick, Modifier.entrance(entrance, index))
         }
       }
-      if (hero != null) {
+      if (viewState.coverFlow.isNotEmpty()) {
+        val index = entranceIndex()
+        item(key = HERO_KEY, span = { GridItemSpan(maxLineSpan) }, contentType = "coverFlow") {
+          GlowCoverFlow(
+            books = viewState.coverFlow,
+            currentBookId = viewState.currentBookId,
+            playing = viewState.playButtonState == BookOverviewViewState.PlayButtonState.Playing,
+            selection = selection != null,
+            onBookClick = { id -> onItemClick(listOf(id)) { onBookClick(id) } },
+            onBookLongClick = onBookLongClick,
+            onPlayClick = onPlayClick,
+            onFocusedCoverChange = { focusedCover = it },
+            modifier = Modifier.entrance(entrance, index),
+          )
+        }
+        val upNextSeries = viewState.upNextSeries
+        if (upNextSeries != null && viewState.upNextShelf.isNotEmpty()) {
+          val upNextIndex = entranceIndex()
+          item(key = "upNextShelf", span = { GridItemSpan(maxLineSpan) }, contentType = "shelf") {
+            Column(Modifier.entrance(entrance, upNextIndex)) {
+              Text(
+                text = stringResource(R.string.series_up_next) + " · " + upNextSeries,
+                style = MaterialTheme.typography.titleLargeEmphasized,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 32.dp, bottom = 12.dp, start = 4.dp),
+              )
+              UpNextShelf(
+                books = viewState.upNextShelf,
+                onBookClick = { id -> onItemClick(listOf(id)) { onBookClick(id) } },
+                onBookLongClick = onBookLongClick,
+              )
+            }
+          }
+        }
+      } else if (hero != null) {
         val index = entranceIndex()
         item(key = HERO_KEY, span = { GridItemSpan(maxLineSpan) }, contentType = "hero") {
           ContinueListeningCard(
@@ -207,7 +268,59 @@ internal fun Library(
           )
         }
         val itemIndexes = items.map { entranceIndex() }
-        if (grid) {
+        if (glowShelves) {
+          val shelfIndex = itemIndexes.first()
+          item(
+            key = "shelf:${category.name}",
+            span = { GridItemSpan(maxLineSpan) },
+            contentType = "shelf",
+          ) {
+            LazyRow(
+              modifier = Modifier.entrance(entrance, shelfIndex),
+              horizontalArrangement = Arrangement.spacedBy(12.dp),
+              contentPadding = PaddingValues(horizontal = 4.dp),
+            ) {
+              items(items = items, key = { item -> item.key }) { item ->
+                val itemModifier = Modifier.width(ShelfTileWidth)
+                when (item) {
+                  is LibraryItem.Book ->
+                    GridBook(
+                      book = item.state.value,
+                      onBookClick = { id -> onItemClick(listOf(id)) { onBookClick(id) } },
+                      onBookLongClick = onBookLongClick,
+                      finished = finished,
+                      selected = selected(listOf(item.id)),
+                      modifier = itemModifier,
+                    )
+                  is LibraryItem.Series ->
+                    GridSeries(
+                      series = item.series,
+                      onClick = {
+                        onItemClick(item.series.bookIds) { onSeriesClick(item.series.name) }
+                      },
+                      onLongClick = { onSeriesLongClick(item.series.name) },
+                      selected = selected(item.series.bookIds),
+                      modifier = itemModifier,
+                    )
+                  is LibraryItem.Author ->
+                    GridAuthor(
+                      author = item.author,
+                      onClick = {
+                        onItemClick(item.author.bookIds) {
+                          openedAuthor = item.key
+                          onAuthorClick(item.author.name)
+                        }
+                      },
+                      flies = item.key == openedAuthor,
+                      selected = selected(item.author.bookIds),
+                      onLongClick = { onAuthorLongClick(item.author) },
+                      modifier = itemModifier,
+                    )
+                }
+              }
+            }
+          }
+        } else if (grid) {
           itemsIndexed(
             items = items,
             key = { _, item -> item.key },
@@ -335,6 +448,7 @@ internal fun Library(
         Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
       }
     }
+  }
   }
 }
 
