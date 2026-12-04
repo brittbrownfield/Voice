@@ -2,6 +2,8 @@
 
 package voice.features.bookOverview.views
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -381,13 +383,28 @@ internal fun UpNextShelf(
             onLongClick = { onBookLongClick(book.id) },
           ),
       ) {
-        BookCover(
-          bookId = book.id,
-          cover = book.cover,
-          unavailable = book.unavailable,
-          download = book.download,
-          modifier = Modifier.size(ShelfTileWidth),
-        )
+        Box {
+          BookCover(
+            bookId = book.id,
+            cover = book.cover,
+            unavailable = book.unavailable,
+            download = book.download,
+            modifier = Modifier.size(ShelfTileWidth),
+          )
+          val number = book.series?.let { SeriesNumber.find(it)?.value }
+          if (number != null) {
+            Text(
+              text = number,
+              style = MaterialTheme.typography.labelLargeEmphasized,
+              color = Color.White,
+              modifier =
+                Modifier.padding(6.dp)
+                  .background(Color.Black.copy(alpha = 0.5F), CircleShape)
+                  .border(1.dp, Color.White.copy(alpha = 0.25F), CircleShape)
+                  .padding(horizontal = 9.dp, vertical = 2.dp),
+            )
+          }
+        }
         Spacer(Modifier.height(6.dp))
         Text(
           text = book.name,
@@ -410,3 +427,68 @@ internal fun UpNextShelf(
 }
 
 internal val ShelfTileWidth = 132.dp
+
+private val SeriesNumber = Regex("""\d+(\.\d+)?(?=\D*$)""")
+
+/** A frosted bar with the book in progress, glowing in its cover color. */
+@Composable
+internal fun GlowMiniPlayer(
+  book: BookOverviewItemViewState,
+  playing: Boolean,
+  onClick: () -> Unit,
+  onPlayClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val shape = RoundedCornerShape(28.dp)
+  CoverTheme(cover = book.cover) {
+    val glow = MaterialTheme.colorScheme.primary
+    Box(modifier) {
+      GlowHalo(
+        color = glow,
+        shape = shape,
+        blur = 28.dp,
+        alpha = 0.45F,
+        modifier = Modifier.matchParentSize(),
+      )
+      Row(
+        modifier =
+          Modifier.fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.82F))
+            .background(glow.copy(alpha = 0.14F))
+            .border(1.dp, Color.White.copy(alpha = 0.16F), shape)
+            .clickable(onClick = onClick)
+            .padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        AsyncImage(
+          model = rememberCoverThumbnailRequest(book.cover),
+          contentDescription = null,
+          contentScale = ContentScale.Crop,
+          modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1F)) {
+          Text(
+            text = book.name,
+            style = MaterialTheme.typography.titleSmallEmphasized.bookText(),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+          if (book.author != null) {
+            Text(
+              text = book.author,
+              style = MaterialTheme.typography.labelMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        }
+        Spacer(Modifier.width(8.dp))
+        PlayButton(playing = playing, onClick = onPlayClick, size = 48.dp)
+      }
+    }
+  }
+}

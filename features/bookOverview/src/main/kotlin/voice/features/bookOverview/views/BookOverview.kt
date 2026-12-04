@@ -2,6 +2,8 @@
 
 package voice.features.bookOverview.views
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -283,6 +285,7 @@ internal fun BookOverview(
   Scaffold(
     modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     containerColor = Color.Transparent,
+    floatingActionButtonPosition = FabPosition.Center,
     contentColor = MaterialTheme.colorScheme.onSurface,
     topBar = {
       // while selecting, a new count doesn't swap the bar
@@ -337,12 +340,16 @@ internal fun BookOverview(
         enter = scaleIn() + fadeIn(),
         exit = scaleOut() + fadeOut(),
       ) {
-        PlayButton(
-          playing = playButtonState == BookOverviewViewState.PlayButtonState.Playing,
-          onClick = { viewState.hero?.value?.id?.let(onPlayButtonClick) },
-          modifier = Modifier.navigationBarsPadding(),
-          size = 64.dp,
-        )
+        val hero = viewState.hero
+        if (hero != null) {
+          GlowMiniPlayer(
+            book = hero.value,
+            playing = playButtonState == BookOverviewViewState.PlayButtonState.Playing,
+            onClick = { onBookClick(hero.value.id) },
+            onPlayClick = { onPlayButtonClick(hero.value.id) },
+            modifier = Modifier.navigationBarsPadding().fillMaxWidth().padding(horizontal = 16.dp),
+          )
+        }
       }
     },
     contentWindowInsets = WindowInsets(0, 0, 0, 0),

@@ -2,6 +2,7 @@
 
 package voice.features.bookOverview.views
 
+import voice.core.ui.bookText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,17 +36,14 @@ internal fun Header(
   ) {
     Text(
       text = stringResource(id = category.nameRes),
-      style = MaterialTheme.typography.titleLargeEmphasized,
+      style = MaterialTheme.typography.titleLargeEmphasized.bookText(),
     )
     Spacer(Modifier.width(10.dp))
     Text(
-      modifier =
-        Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
-          .padding(horizontal = 10.dp, vertical = 2.dp),
       // localized digits, like the counts in the other library texts
       text = remember(count) { NumberFormat.getIntegerInstance().format(count) },
-      style = MaterialTheme.typography.labelLargeEmphasized,
-      color = MaterialTheme.colorScheme.onSecondaryContainer,
+      style = MaterialTheme.typography.labelLarge,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
   }
 }

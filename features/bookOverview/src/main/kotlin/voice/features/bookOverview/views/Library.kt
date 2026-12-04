@@ -2,6 +2,10 @@
 
 package voice.features.bookOverview.views
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyRow
@@ -286,7 +290,12 @@ internal fun Library(
                       },
                       onLongClick = { onSeriesLongClick(item.series.name) },
                       selected = selected(item.series.bookIds),
-                      modifier = itemModifier,
+                      modifier =
+                        Modifier.width(ShelfTileWidth + 24.dp)
+                          .clip(GlassCardShape)
+                          .background(Color.White.copy(alpha = 0.08F))
+                          .border(1.dp, Color.White.copy(alpha = 0.14F), GlassCardShape)
+                          .padding(12.dp),
                     )
                   is LibraryItem.Author ->
                     GridAuthor(
@@ -441,6 +450,8 @@ internal fun Library(
 private const val MAX_ENTRANCE_INDEX = 6
 
 internal const val HERO_KEY = "hero"
+
+private val GlassCardShape = RoundedCornerShape(20.dp)
 
 @Composable
 internal fun LibraryGreeting(
