@@ -19,14 +19,32 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/build_setup
+      - name: Check password secret
+        env:
+          GLOW_KEY_PASSWORD: ${{ secrets.GLOW_KEY_PASSWORD }}
+        run: |
+          if [ ${#GLOW_KEY_PASSWORD} -lt 8 ]; then
+            echo "::error::Add a GLOW_KEY_PASSWORD secret (8+ characters) in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+      - name: Create signing key on first build
+        if: hashFiles('glow-signing/glow.keystore') == ''
+        env:
+          GLOW_KEY_PASSWORD: ${{ secrets.GLOW_KEY_PASSWORD }}
+        run: |
+          mkdir -p glow-signing
+          keytool -genkeypair -storetype PKCS12 -keystore glow-signing/glow.keystore -alias glow \
+            -keyalg RSA -keysize 4096 -validity 36500 \
+            -storepass "$GLOW_KEY_PASSWORD" -keypass "$GLOW_KEY_PASSWORD" -dname "CN=Voice Glow"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add glow-signing/glow.keystore
+          git commit -m "Add the Voice Glow signing key"
+          git push
       - name: Build signed APK
         env:
           GLOW_KEY_PASSWORD: ${{ secrets.GLOW_KEY_PASSWORD }}
         run: |
-          if [ -z "$GLOW_KEY_PASSWORD" ]; then
-            echo "::error::Add the GLOW_KEY_PASSWORD secret in Settings > Secrets and variables > Actions."
-            exit 1
-          fi
           ./gradlew :app:assembleFossRelease \
             -Pvoice.versionCode=$((6000000 + GITHUB_RUN_NUMBER)) \
             -Pvoice.versionName="glow-${GITHUB_RUN_NUMBER}" \
