@@ -9,6 +9,10 @@ import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -60,13 +64,6 @@ fun PlayButton(
   val animate = animationsEnabled()
   val interactionSource = remember { MutableInteractionSource() }
   val pressed by interactionSource.collectIsPressedAsState()
-  val morph = remember { Morph(MaterialShapes.Cookie9Sided, MaterialShapes.Square) }
-  val morphProgress by
-    animateFloatAsState(
-      targetValue = if (playing) 1F else 0F,
-      animationSpec = spring(dampingRatio = 0.6F, stiffness = Spring.StiffnessMediumLow),
-      label = "playMorph",
-    )
   val scale by
     animateFloatAsState(
       targetValue = if (pressed) 0.86F else 1F,
@@ -91,8 +88,14 @@ fun PlayButton(
           scaleY = scale
           rotationZ = rotation
         }
-        .clip(MorphShape(morph, morphProgress.coerceIn(0F, 1F)))
-        .background(containerColor)
+        .clip(CircleShape)
+        // a lit glass sphere: brighter in the middle, with a light rim
+        .background(
+          Brush.radialGradient(
+            listOf(lerp(containerColor, Color.White, 0.35F), containerColor),
+          ),
+        )
+        .border(1.5.dp, Color.White.copy(alpha = 0.45F), CircleShape)
         .clickable(
           interactionSource = interactionSource,
           indication = ripple(color = contentColor),
