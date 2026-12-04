@@ -624,6 +624,10 @@ class BookOverviewViewModel(
 
   private fun selectedIds(): Set<BookId> = selection.orEmpty() intersect shownBookIds
 
+  internal fun onRewindClick() {
+    playerController.rewind()
+  }
+
   internal fun onPlayClick(id: BookId) {
     scope.launch {
       if (currentBookStoreDataStore.data.first() == id) {

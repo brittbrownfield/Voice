@@ -1,10 +1,11 @@
 package voice.features.playbackScreen.view
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberInfiniteTransition
-import voice.core.ui.GlowHalo
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -122,6 +123,19 @@ internal fun PlaybackCover(
     modifier =
       modifier
         .onSizeChanged { width = it.width.coerceAtLeast(1) }
+        .drawBehind {
+          val strength = if (currentPlaying) breath else 0.5F
+          val radius = size.minDimension * 0.72F
+          drawCircle(
+            brush =
+              Brush.radialGradient(
+                listOf(glow.copy(alpha = 0.75F * strength), Color.Transparent),
+                center = center,
+                radius = radius,
+              ),
+            radius = radius,
+          )
+        }
         .graphicsLayer {
           val drag = offsetX.value / width
           translationX = offsetX.value
@@ -184,19 +198,6 @@ internal fun PlaybackCover(
           }
         },
   ) {
-    GlowHalo(
-      color = glow,
-      shape = shape,
-      blur = 48.dp,
-      alpha = 0.9F,
-      modifier =
-        Modifier.fillMaxSize().graphicsLayer {
-          alpha = if (playing) breath else 0.45F
-          val glowScale = if (playing) 1.04F + 0.04F * breath else 1.02F
-          scaleX = glowScale
-          scaleY = glowScale
-        },
-    )
     AsyncImage(
       modifier =
         Modifier.fillMaxSize()

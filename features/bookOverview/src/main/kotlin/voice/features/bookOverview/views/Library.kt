@@ -98,6 +98,7 @@ internal fun Library(
   onSelectionToggle: (List<BookId>) -> Unit,
   modifier: Modifier = Modifier,
   onFocusedCoverChange: (String?) -> Unit = {},
+  onRewindClick: () -> Unit = {},
 ) {
   var entered by rememberSaveable { mutableStateOf(false) }
   // an author can be in two sections, and only the tapped tile flies
@@ -175,6 +176,7 @@ internal fun Library(
             onBookLongClick = onBookLongClick,
             onPlayClick = onPlayClick,
             onFocusedCoverChange = onFocusedCoverChange,
+            onRewindClick = onRewindClick,
             modifier = Modifier.entrance(entrance, index),
           )
         }

@@ -185,6 +185,7 @@ fun BookOverviewScreen(modifier: Modifier = Modifier) {
     onAuthorClick = bookOverviewViewModel::onAuthorClick,
     onAuthorLongClick = bookOverviewViewModel::onAuthorLongClick,
     onPlayButtonClick = bookOverviewViewModel::onPlayClick,
+    onRewindClick = bookOverviewViewModel::onRewindClick,
     onSearchClick = bookOverviewViewModel::onSearchClick,
     onPermissionBugCardClick = bookOverviewViewModel::onPermissionBugCardClick,
     onListeningClick = bookOverviewViewModel::onListeningClick,
@@ -226,6 +227,7 @@ internal fun BookOverview(
   onAuthorClick: (String?) -> Unit,
   onAuthorLongClick: (AuthorEntryViewState) -> Unit,
   onPlayButtonClick: (BookId) -> Unit,
+  onRewindClick: () -> Unit = {},
   onSearchClick: () -> Unit,
   onPermissionBugCardClick: () -> Unit,
   onListeningClick: () -> Unit,
@@ -281,6 +283,7 @@ internal fun BookOverview(
   Scaffold(
     modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     containerColor = Color.Transparent,
+    contentColor = MaterialTheme.colorScheme.onSurface,
     topBar = {
       // while selecting, a new count doesn't swap the bar
       AnimatedContent(
@@ -365,6 +368,7 @@ internal fun BookOverview(
         onHiddenBooksClick = { showFilterSheet = true },
         onSelectionToggle = onSelectionToggle,
         onFocusedCoverChange = { focusedCover = it },
+        onRewindClick = onRewindClick,
       )
       AnimatedContent(
         targetState = viewState.selection,

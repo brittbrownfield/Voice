@@ -2,6 +2,9 @@
 
 package voice.features.bookOverview.views
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
 import java.util.Calendar
 import voice.core.ui.coverColorScheme
 import voice.core.ui.rememberCoverSeedColor
@@ -92,26 +95,26 @@ internal fun GlowBackdrop(
       ),
   )
   Crossfade(targetState = cover, animationSpec = tween(600), modifier = modifier) { shown ->
-    Box(Modifier.fillMaxWidth().height(560.dp)) {
-      AsyncImage(
-        model = rememberCoverThumbnailRequest(shown),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxSize().blur(80.dp).graphicsLayer { alpha = 0.6F },
-      )
-      Box(
-        Modifier.fillMaxSize()
-          .background(
-            Brush.verticalGradient(
-              listOf(
-                surface.copy(alpha = 0.25F),
-                surface.copy(alpha = 0.45F),
-                surface.copy(alpha = 0F),
-              ),
-            ),
-          ),
-      )
-    }
+    AsyncImage(
+      model = rememberCoverThumbnailRequest(shown),
+      contentDescription = null,
+      contentScale = ContentScale.Crop,
+      modifier =
+        Modifier.fillMaxWidth()
+          .height(640.dp)
+          .graphicsLayer {
+            alpha = 0.55F
+            compositingStrategy = CompositingStrategy.Offscreen
+          }
+          .blur(80.dp)
+          .drawWithContent {
+            drawContent()
+            drawRect(
+              brush = Brush.verticalGradient(listOf(Color.Black, Color.Black, Color.Transparent)),
+              blendMode = BlendMode.DstIn,
+            )
+          },
+    )
   }
 }
 
@@ -162,6 +165,7 @@ internal fun GlowCoverFlow(
   onPlayClick: (BookId) -> Unit,
   onFocusedCoverChange: (String?) -> Unit,
   modifier: Modifier = Modifier,
+  onRewindClick: () -> Unit = {},
 ) {
   val pagerState = rememberPagerState(pageCount = { books.size })
   val scope = rememberCoroutineScope()
@@ -275,7 +279,16 @@ internal fun GlowCoverFlow(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-          Spacer(Modifier.size(48.dp))
+          if (focused.id == currentBookId) {
+            FilledTonalIconButton(onClick = onRewindClick, modifier = Modifier.size(48.dp)) {
+              Icon(
+                painter = painterResource(UiR.drawable.ic_replay),
+                contentDescription = stringResource(R.string.playback_action_rewind),
+              )
+            }
+          } else {
+            Spacer(Modifier.size(48.dp))
+          }
           Box(contentAlignment = Alignment.Center) {
             GlowHalo(
               color = glow,
