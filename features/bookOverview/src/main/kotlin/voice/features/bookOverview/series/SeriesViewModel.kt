@@ -29,6 +29,7 @@ import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 import voice.features.bookOverview.overview.CurrentBook
 import voice.features.bookOverview.overview.inSeries
+import voice.features.bookOverview.overview.withoutBinauralTwins
 import voice.features.bookOverview.overview.rememberServerBookStates
 import voice.features.bookOverview.overview.series
 import voice.features.bookOverview.overview.toItemViewState
@@ -61,7 +62,10 @@ class SeriesViewModel(
     val playState = remember { playStateManager.playStateFlow }.collectAsState().value
     val serverStates = rememberServerBookStates(serverLibrary, serverDownloads)
     val livePlaybackState = livePlaybackState(currentBookId)
-    val seriesBooks = remember(books) { books.inSeries(name) }
+    val seriesBooks =
+      remember(books, currentBookId) {
+        books.inSeries(name).withoutBinauralTwins(keep = currentBookId)
+      }
     val series =
       remember(seriesBooks, livePlaybackState) {
         seriesBooks
