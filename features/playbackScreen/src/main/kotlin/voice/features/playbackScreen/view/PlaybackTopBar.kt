@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,6 +54,7 @@ internal fun PlaybackTopBar(
     Spacer(Modifier.weight(1F))
     if (showChapters) {
       ChaptersButton(onClick = onChaptersClick)
+      Spacer(Modifier.width(12.dp))
     }
     BookActionsButton(onClick = onBookActionsClick)
   }

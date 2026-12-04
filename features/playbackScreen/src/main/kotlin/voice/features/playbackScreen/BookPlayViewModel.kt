@@ -40,6 +40,7 @@ import voice.core.data.displayName
 import voice.core.data.durationMs
 import voice.core.data.markForPosition
 import voice.core.data.nextInSeries
+import voice.core.data.withoutEditionTag
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
 import voice.core.data.seriesLine
@@ -178,10 +179,10 @@ class BookPlayViewModel(
     return BookPlayViewState(
       sleepTimerState = sleepTime.toViewState(),
       playing = isPlaying,
-      title = book.name,
+      title = book.name.withoutEditionTag(),
       author = book.author,
       showPreviousNextButtons = hasMoreThanOneChapter,
-      chapterName = currentMark.displayName(chapterNumber, chapterCount),
+      chapterName = currentMark.displayName(chapterNumber, chapterCount)?.withoutEditionTag(),
       duration = currentMark.durationMs.milliseconds,
       playedTime = positionInCurrentMark.milliseconds,
       cover = book.coverUrl,
@@ -200,7 +201,7 @@ class BookPlayViewModel(
         nextBook?.let { next ->
           BookPlayViewState.UpNextViewState(
             id = next.id,
-            title = next.name,
+            title = next.name.withoutEditionTag(),
             series = next.seriesLine,
             cover = next.coverUrl,
             unavailable = next.id in unavailableBooks,

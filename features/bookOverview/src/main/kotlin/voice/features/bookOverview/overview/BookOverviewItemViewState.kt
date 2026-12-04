@@ -11,6 +11,7 @@ import voice.core.audiobookshelf.download.WaitingFor
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.seriesLine
+import voice.core.data.withoutEditionTag
 import voice.core.logging.api.Logger
 import voice.core.ui.formatTime
 
@@ -79,7 +80,7 @@ internal fun Book.toItemViewState(
   download: DownloadBadge? = null,
 ) =
   BookOverviewItemViewState(
-    name = name,
+    name = name.withoutEditionTag(),
     author = author,
     cover = coverUrl,
     id = id,
