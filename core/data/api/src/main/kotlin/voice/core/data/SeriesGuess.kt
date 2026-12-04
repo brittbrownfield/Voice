@@ -24,6 +24,8 @@ private val HarryPotter =
     listOf("deathly hallows") to "7",
   )
 
+private val SplitPart = Regex("""\bpart\s*(\d+)\b""")
+
 internal fun guessSeries(name: String): SeriesGuess? {
   NamedPart.find(name)?.let { match ->
     return SeriesGuess(match.groupValues[1].trim(), match.groupValues[2])
@@ -31,7 +33,11 @@ internal fun guessSeries(name: String): SeriesGuess? {
   val lower = name.lowercase()
   if (lower.startsWith("harry potter")) {
     val part = HarryPotter.firstOrNull { (keys, _) -> keys.any { it in lower } }?.second
-    if (part != null) return SeriesGuess("Harry Potter", part)
+    if (part != null) {
+      // long books can come in two files, "Part 1" and "Part 2"
+      val split = SplitPart.find(lower)?.groupValues?.get(1)
+      return SeriesGuess("Harry Potter", if (split != null) "$part.$split" else part)
+    }
   }
   return null
 }
