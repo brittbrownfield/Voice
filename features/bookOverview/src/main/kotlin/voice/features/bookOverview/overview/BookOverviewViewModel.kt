@@ -1,5 +1,6 @@
 package voice.features.bookOverview.overview
 
+import voice.core.common.comparator.NaturalOrderComparator
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -348,6 +349,28 @@ class BookOverviewViewModel(
             .sortedWith(SeriesOrder)
         }
       }
+    // everything, for the Your library section
+    val allEntries =
+      remember(books, library.books) { libraryEntries(books, library.books).values.flatten() }
+    val sortedBooks =
+      remember(books) {
+        books.filterNot { it.custom.hidden }.sortedWith(compareBy(NaturalOrderComparator) { it.name })
+      }
+    val allSeries =
+      remember(books) {
+        books
+          .filterNot { it.custom.hidden }
+          .series()
+          .sortedWith(compareBy(NaturalOrderComparator) { it.name })
+          .map { LibraryItem.Series(it.toStackViewState()) }
+      }
+    val allAuthors =
+      remember(allEntries) {
+        mapOf(BookCategory.NOT_STARTED to allEntries)
+          .groupedByAuthor()[BookCategory.NOT_STARTED]
+          .orEmpty()
+          .map { LibraryItem.Author(it.toEntryViewState(BookCategory.NOT_STARTED)) }
+      }
     val coverFlowIds = remember(coverFlowBooks) { coverFlowBooks.map { it.id }.toSet() }
     val entries =
       remember(books, library.books, coverFlowIds) {
@@ -379,6 +402,9 @@ class BookOverviewViewModel(
       coverFlow = coverFlowBooks.map { book -> key(book.id) { book.itemState() } },
       upNextShelf = upNextBooks.map { book -> key(book.id) { book.itemState() } },
       upNextSeries = heroBook?.seriesName.takeIf { upNextBooks.isNotEmpty() },
+      allBooks = sortedBooks.map { book -> key(book.id) { LibraryItem.Book(book.id, book.itemState()) } },
+      allSeries = allSeries,
+      allAuthors = allAuthors,
       upNext = upNext != null,
       inProgressCount = inProgressCount,
       currentBookId = currentBookId,

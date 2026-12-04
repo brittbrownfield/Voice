@@ -2,6 +2,8 @@
 
 package voice.features.bookOverview.views
 
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
@@ -401,6 +403,12 @@ internal fun BookOverview(
       }
     }
   }
+  // the books scroll under the status bar, so it gets a frosted strip
+  Box(
+    Modifier.fillMaxWidth()
+      .windowInsetsTopHeight(WindowInsets.statusBars)
+      .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85F)),
+  )
   }
   if (showFilterSheet) {
     LibraryFilterSheet(

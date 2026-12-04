@@ -2,6 +2,9 @@
 
 package voice.features.bookOverview.views
 
+import voice.core.ui.bookText
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
@@ -107,6 +110,7 @@ internal fun Library(
   var entered by rememberSaveable { mutableStateOf(false) }
   // an author can be in two sections, and only the tapped tile flies
   var openedAuthor by rememberSaveable { mutableStateOf<String?>(null) }
+  var libraryTab by rememberSaveable { mutableIntStateOf(0) }
   // by identity, as a loaded empty library can equal the loading state
   val loading = viewState === BookOverviewViewState.Loading
   HoldSplashScreenWhile(loading = loading)
@@ -134,7 +138,7 @@ internal fun Library(
     val cardWidth = Modifier.wrapContentWidth(Alignment.Start).widthIn(max = MaxContentWidth)
     LazyVerticalGrid(
       state = gridState,
-      columns = if (grid) BookGridCells else GridCells.Fixed(1),
+      columns = if (grid) BookGridCells else GridCells.Adaptive(104.dp),
       contentPadding =
         PaddingValues(
           start = horizontalPadding,
@@ -418,6 +422,78 @@ internal fun Library(
                   modifier = itemModifier,
                 )
             }
+          }
+        }
+      }
+      if (glowShelves && viewState.allBooks.isNotEmpty()) {
+        item(key = "yourLibrary", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
+          Column(Modifier.padding(top = 36.dp, bottom = 12.dp, start = 4.dp)) {
+            Text(
+              text = stringResource(UiR.string.glow_library_title),
+              style = MaterialTheme.typography.titleLargeEmphasized.bookText(),
+            )
+            Spacer(Modifier.height(12.dp))
+            GlowTabs(
+              tabs =
+                listOf(
+                  stringResource(UiR.string.glow_tab_books),
+                  stringResource(UiR.string.glow_tab_series),
+                  stringResource(UiR.string.glow_tab_authors),
+                ),
+              selected = libraryTab,
+              onSelect = { libraryTab = it },
+            )
+          }
+        }
+        val shown =
+          when (libraryTab) {
+            1 -> viewState.allSeries
+            2 -> viewState.allAuthors
+            else -> viewState.allBooks
+          }
+        itemsIndexed(
+          items = shown,
+          key = { _, item -> "all:${item.key}" },
+          contentType = { _, item ->
+            when (item) {
+              is LibraryItem.Book -> "allBook"
+              is LibraryItem.Series -> "allSeries"
+              is LibraryItem.Author -> "allAuthor"
+            }
+          },
+        ) { _, item ->
+          val itemModifier = Modifier.padding(bottom = 12.dp)
+          when (item) {
+            is LibraryItem.Book ->
+              GridBook(
+                book = item.state.value,
+                onBookClick = { id -> onItemClick(listOf(id)) { onBookClick(id) } },
+                onBookLongClick = onBookLongClick,
+                selected = selected(listOf(item.id)),
+                modifier = itemModifier,
+              )
+            is LibraryItem.Series ->
+              GridSeries(
+                series = item.series,
+                onClick = { onItemClick(item.series.bookIds) { onSeriesClick(item.series.name) } },
+                onLongClick = { onSeriesLongClick(item.series.name) },
+                selected = selected(item.series.bookIds),
+                modifier = itemModifier,
+              )
+            is LibraryItem.Author ->
+              GridAuthor(
+                author = item.author,
+                onClick = {
+                  onItemClick(item.author.bookIds) {
+                    openedAuthor = item.key
+                    onAuthorClick(item.author.name)
+                  }
+                },
+                flies = item.key == openedAuthor,
+                selected = selected(item.author.bookIds),
+                onLongClick = { onAuthorLongClick(item.author) },
+                modifier = itemModifier,
+              )
           }
         }
       }

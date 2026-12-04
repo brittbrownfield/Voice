@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="app_name" translatable="false">Voice Glow</string>
+  <string name="glow_library_title" translatable="false">Your library</string>
+  <string name="glow_tab_books" translatable="false">Books</string>
+  <string name="glow_tab_series" translatable="false">Series</string>
+  <string name="glow_tab_authors" translatable="false">Authors</string>
 </resources>

@@ -526,3 +526,31 @@ internal fun GlowMiniPlayer(
     }
   }
 }
+
+/** Glass pills to switch between views, the selected one lit. */
+@Composable
+internal fun GlowTabs(
+  tabs: List<String>,
+  selected: Int,
+  onSelect: (Int) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    tabs.forEachIndexed { index, tab ->
+      val active = index == selected
+      Text(
+        text = tab,
+        style = MaterialTheme.typography.labelLargeEmphasized,
+        color =
+          if (active) MaterialTheme.colorScheme.onSurface
+          else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier =
+          Modifier.clip(CircleShape)
+            .background(Color.White.copy(alpha = if (active) 0.22F else 0.06F))
+            .border(1.dp, Color.White.copy(alpha = if (active) 0.4F else 0.12F), CircleShape)
+            .clickable { onSelect(index) }
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+      )
+    }
+  }
+}
