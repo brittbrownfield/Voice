@@ -2,6 +2,28 @@
 
 package voice.features.bookOverview.series
 
+import voice.features.bookOverview.views.GlowBackdrop
+import voice.core.ui.rememberCoverThumbnailRequest
+import voice.core.ui.GlowHalo
+import coil3.compose.AsyncImage
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
@@ -22,8 +44,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -120,9 +140,14 @@ private fun SeriesScreen(
   onMoreClick: () -> Unit,
   onAuthorClick: (String) -> Unit,
 ) {
+  Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+  GlowBackdrop(cover = viewState.covers.firstOrNull())
   Scaffold(
+    containerColor = Color.Transparent,
+    contentColor = MaterialTheme.colorScheme.onSurface,
     topBar = {
       TopAppBar(
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         title = {},
         navigationIcon = {
           IconButton(onClick = onCloseClick) {
@@ -153,7 +178,9 @@ private fun SeriesScreen(
           end = contentPadding.calculateEndPadding(layoutDirection),
         ),
     ) { horizontalPadding ->
-      LazyColumn(
+      LazyVerticalGrid(
+        columns = GridCells.Adaptive(104.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding =
           PaddingValues(
             start = horizontalPadding,
@@ -162,40 +189,116 @@ private fun SeriesScreen(
             bottom = 24.dp,
           ),
       ) {
-        item(key = "header") {
+        item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
           Header(viewState, onAuthorClick = onAuthorClick)
         }
         val action = viewState.action
         if (action != null) {
-          item(key = "action") {
-            ActionButton(
-              action = action,
-              onClick = { onActionClick(action.bookId) },
-              modifier = Modifier.padding(top = 24.dp),
-            )
+          item(key = "action", span = { GridItemSpan(maxLineSpan) }) {
+            Box(Modifier.padding(top = 24.dp), contentAlignment = Alignment.Center) {
+              GlowHalo(
+                color = MaterialTheme.colorScheme.primary,
+                shape = CircleShape,
+                blur = 28.dp,
+                alpha = 0.6F,
+                modifier = Modifier.matchParentSize(),
+              )
+              ActionButton(action = action, onClick = { onActionClick(action.bookId) })
+            }
           }
         }
-        item(key = "booksSpacer") {
-          Spacer(Modifier.height(24.dp))
+        item(key = "booksSpacer", span = { GridItemSpan(maxLineSpan) }) {
+          Spacer(Modifier.height(28.dp))
         }
-        itemsIndexed(viewState.books, key = { _, book -> book.book.id.value }) { index, book ->
-          ListBookRow(
-            book = book.book,
+        items(viewState.books, key = { book -> book.book.id.value }) { book ->
+          SeriesBookTile(
+            book = book,
             onBookClick = onBookClick,
             onBookLongClick = onBookLongClick,
-            shape = segmentedShape(index, viewState.books.size),
-            finished = book.finished,
-            part = book.part,
-            current = book.current,
-            playing = book.playing,
-            modifier = Modifier.padding(bottom = 2.dp),
+            modifier = Modifier.padding(bottom = 16.dp),
           )
         }
-        item(key = "navigationBarSpacer") {
+        item(key = "navigationBarSpacer", span = { GridItemSpan(maxLineSpan) }) {
           Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
       }
     }
+  }
+  }
+}
+
+/** A cover with its number. The book in progress glows. */
+@Composable
+private fun SeriesBookTile(
+  book: SeriesViewState.Book,
+  onBookClick: (BookId) -> Unit,
+  onBookLongClick: (BookId) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val item = book.book
+  Column(
+    modifier
+      .clip(MaterialTheme.shapes.medium)
+      .combinedClickable(
+        onClick = { onBookClick(item.id) },
+        onLongClick = { onBookLongClick(item.id) },
+      ),
+  ) {
+    Box(Modifier.fillMaxWidth().aspectRatio(1F)) {
+      if (book.current) {
+        GlowHalo(
+          color = MaterialTheme.colorScheme.primary,
+          shape = RoundedCornerShape(percent = 12),
+          blur = 24.dp,
+          alpha = 0.9F,
+          modifier = Modifier.matchParentSize(),
+        )
+      }
+      AsyncImage(
+        model = rememberCoverThumbnailRequest(item.cover),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier =
+          Modifier.matchParentSize()
+            .clip(RoundedCornerShape(percent = 12))
+            .border(1.dp, Color.White.copy(alpha = 0.2F), RoundedCornerShape(percent = 12))
+            .graphicsLayer { alpha = if (book.finished) 0.55F else 1F },
+      )
+      if (book.part != null) {
+        Text(
+          text = book.part,
+          style = MaterialTheme.typography.labelLargeEmphasized,
+          color = Color.White,
+          modifier =
+            Modifier.padding(6.dp)
+              .background(Color.Black.copy(alpha = 0.5F), CircleShape)
+              .border(1.dp, Color.White.copy(alpha = 0.25F), CircleShape)
+              .padding(horizontal = 9.dp, vertical = 2.dp),
+        )
+      }
+    }
+    if (item.progress > 0F && !book.finished) {
+      Spacer(Modifier.height(6.dp))
+      Box(
+        Modifier.fillMaxWidth()
+          .height(4.dp)
+          .clip(CircleShape)
+          .background(Color.White.copy(alpha = 0.14F)),
+      ) {
+        Box(
+          Modifier.fillMaxWidth(item.progress.coerceIn(0F, 1F))
+            .height(4.dp)
+            .background(MaterialTheme.colorScheme.primary),
+        )
+      }
+    }
+    Spacer(Modifier.height(6.dp))
+    Text(
+      text = item.name,
+      style = MaterialTheme.typography.bodyMedium.bookText(),
+      maxLines = 2,
+      overflow = TextOverflow.Ellipsis,
+    )
   }
 }
 
@@ -204,17 +307,27 @@ private fun Header(
   viewState: SeriesViewState,
   onAuthorClick: (String) -> Unit,
 ) {
-  Row(verticalAlignment = Alignment.CenterVertically) {
-    SeriesCover(
-      seriesKey = viewState.key,
-      covers = viewState.covers,
-      modifier = Modifier.size(136.dp),
-    )
-    Spacer(Modifier.width(20.dp))
-    Column(Modifier.weight(1F)) {
+  Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Box(contentAlignment = Alignment.Center) {
+      GlowHalo(
+        color = MaterialTheme.colorScheme.primary,
+        shape = RoundedCornerShape(24.dp),
+        blur = 40.dp,
+        alpha = 0.8F,
+        modifier = Modifier.size(170.dp),
+      )
+      SeriesCover(
+        seriesKey = viewState.key,
+        covers = viewState.covers,
+        modifier = Modifier.size(180.dp),
+      )
+    }
+    Spacer(Modifier.height(20.dp))
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
       Text(
         text = viewState.name,
         style = MaterialTheme.typography.headlineMediumEmphasized.bookText(),
+        textAlign = TextAlign.Center,
         maxLines = 3,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.semantics { heading() },

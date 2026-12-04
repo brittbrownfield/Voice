@@ -354,14 +354,14 @@ class BookOverviewViewModel(
       remember(books, library.books) { libraryEntries(books, library.books).values.flatten() }
     val sortedBooks =
       remember(books) {
-        books.filterNot { it.custom.hidden }.sortedWith(compareBy(NaturalOrderComparator) { it.name })
+        books.filterNot { it.custom.hidden }.sortedWith(compareBy(NaturalOrderComparator.stringComparator) { it.name })
       }
     val allSeries =
       remember(books) {
         books
           .filterNot { it.custom.hidden }
           .series()
-          .sortedWith(compareBy(NaturalOrderComparator) { it.name })
+          .sortedWith(compareBy(NaturalOrderComparator.stringComparator) { it.name })
           .map { LibraryItem.Series(it.toStackViewState()) }
       }
     val allAuthors =

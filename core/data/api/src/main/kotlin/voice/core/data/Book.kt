@@ -31,11 +31,17 @@ public data class Book(
   val cover: File?
     get() = custom.cover ?: content.metadata.cover
 
+  // books without series tags get one from their name, like "Dungeon Crawler Carl, Book 6"
+  private val seriesGuess: SeriesGuess? by lazy { guessSeries(name) }
+
   val series: String?
-    get() = custom.series ?: content.metadata.series
+    get() = custom.series ?: content.metadata.series ?: seriesGuess?.series
 
   val part: String?
-    get() = custom.part ?: content.metadata.part
+    get() =
+      custom.part
+        ?: content.metadata.part
+        ?: seriesGuess?.takeIf { custom.series == null && content.metadata.series == null }?.part
 
   val coverUrl: String?
     get() = cover?.toURI()?.toString() ?: serverCoverUrl
