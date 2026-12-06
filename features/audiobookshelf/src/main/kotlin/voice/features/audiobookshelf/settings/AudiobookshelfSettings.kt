@@ -83,6 +83,7 @@ import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import java.text.NumberFormat
 import kotlinx.coroutines.launch
+import voice.core.audiobookshelf.SyncReport
 import voice.core.audiobookshelf.download.BookDownloadState
 import voice.core.audiobookshelf.download.WaitingFor
 import voice.core.common.rootGraphAs
@@ -352,11 +353,36 @@ private fun ServerIsland(
           TextButton(onClick = onSyncNow) {
             Text(stringResource(StringsR.string.audiobookshelf_settings_try_again))
           }
-        ServerStatus.Connected,
+        ServerStatus.Connected ->
+          TextButton(onClick = onSyncNow) {
+            Text("Sync now")
+          }
         ServerStatus.Syncing -> Unit
       }
     }
+    val report = viewState.lastSync
+    if (report != null && viewState.status != ServerStatus.Syncing) {
+      Spacer(Modifier.height(12.dp))
+      Text(
+        text = report.summary(),
+        style = MaterialTheme.typography.bodySmall,
+        color = if (report.problem != null) colors.error else colors.onSurfaceVariant,
+      )
+    }
   }
+}
+
+private fun SyncReport.summary(): String {
+  val lines = mutableListOf<String>()
+  if (booksOnServer != null) {
+    lines +=
+      "Last sync: $libraries libraries, $itemsOnServer items, $booksOnServer books, " +
+        "$playableOnServer playable on the server"
+  }
+  if (booksInVoice != null) lines += "Server books in Voice: $booksInVoice"
+  if (problem != null) lines += "Problem: $problem"
+  if (lines.isEmpty()) lines += "Last sync finished without library data"
+  return lines.joinToString("\n")
 }
 
 @Composable

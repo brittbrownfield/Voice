@@ -12,6 +12,7 @@ import dev.zacsweers.metro.SingleIn
 import java.io.IOException
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +31,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 import voice.core.audiobookshelf.ServerReachability
+import voice.core.audiobookshelf.SyncReport
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.download.AudiobookshelfDownloads
@@ -87,6 +89,11 @@ internal constructor(
   public val reachability: StateFlow<ServerReachability>
     field = MutableStateFlow(ServerReachability.Unknown)
 
+  public val lastSync: StateFlow<SyncReport?>
+    field = MutableStateFlow<SyncReport?>(null)
+
+  private var report = SyncReport()
+
   internal fun start() {
     if (started) return
     started = true
@@ -123,13 +130,28 @@ internal constructor(
           do {
             resyncRequested = false
             val account = accountStore.data.first()?.takeUnless { it.needsLogin } ?: break
-            syncNow(account)
+            report = SyncReport()
+            try {
+              syncNow(account)
+            } catch (e: CancellationException) {
+              throw e
+            } catch (e: Exception) {
+              report = report.copy(problem = e.describe())
+              publishReport()
+              throw e
+            }
+            publishReport()
           } while (resyncRequested)
         } finally {
           syncing.value = false
         }
       }
     }
+  }
+
+  private suspend fun publishReport() {
+    val inVoice = contentRepo.all().count { it.isActive && it.id.isRemote }
+    lastSync.value = report.copy(booksInVoice = inVoice)
   }
 
   internal suspend fun cancel() {
@@ -162,10 +184,13 @@ internal constructor(
     } catch (e: IOException) {
       Logger.d("Could not reach the server: ${e::class.simpleName}")
       reachability.value = ServerReachability.Unreachable
+      report = report.copy(problem = "Could not reach the server (${e.describe()})")
     } catch (e: HttpException) {
       Logger.w(e, "Could not sync with the server: HTTP ${e.code()}")
+      report = report.copy(problem = "The server answered HTTP ${e.code()}")
     } catch (e: SerializationException) {
       Logger.w(e, "The server answered in an unexpected way")
+      report = report.copy(problem = "Unexpected answer from the server (${e.describe()})")
     }
   }
 
@@ -211,13 +236,22 @@ internal constructor(
 
   private suspend fun syncLibrary(account: Account) {
     try {
-      librarySync.sync(account)
+      val counts = librarySync.sync(account)
+      report =
+        report.copy(
+          libraries = counts.libraries,
+          itemsOnServer = counts.items,
+          booksOnServer = counts.books,
+          playableOnServer = counts.playable,
+        )
       downloads.reconcile()
     } catch (e: HttpException) {
       // the progress and the bookmarks still go both ways
       Logger.w(e, "Could not sync the library: HTTP ${e.code()}")
+      report = report.copy(problem = "Library sync: the server answered HTTP ${e.code()}")
     } catch (e: SerializationException) {
       Logger.w(e, "The server answered the library sync in an unexpected way")
+      report = report.copy(problem = "Library sync: unexpected answer (${e.describe()})")
     }
   }
 
@@ -251,4 +285,10 @@ internal constructor(
   internal fun onSignedOut() {
     reachability.value = ServerReachability.Unknown
   }
+}
+
+// the message can hold a server answer, but no book names, so it is safe to show
+private fun Throwable.describe(): String {
+  val message = message?.lineSequence()?.firstOrNull()?.take(160)
+  return listOfNotNull(this::class.simpleName, message).joinToString(": ")
 }

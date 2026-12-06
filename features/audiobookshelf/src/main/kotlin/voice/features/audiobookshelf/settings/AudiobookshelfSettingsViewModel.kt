@@ -14,6 +14,7 @@ import voice.core.audiobookshelf.ServerAccount
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.ServerLibrary
 import voice.core.audiobookshelf.ServerReachability
+import voice.core.audiobookshelf.SyncReport
 import voice.core.audiobookshelf.download.BookDownloadState
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
@@ -45,6 +46,7 @@ class AudiobookshelfSettingsViewModel(
       .collectAsState(initial = null)
     val reachability by serverLibrary.reachability.collectAsState()
     val syncing by serverLibrary.syncing.collectAsState()
+    val lastSync by serverLibrary.lastSync.collectAsState()
     val usedBytes by remember { downloads.usedBytes }.collectAsState(initial = 0L)
     val books by remember { downloads.books }.collectAsState(initial = emptyList())
     val downloadOverMobileData by remember {
@@ -80,6 +82,7 @@ class AudiobookshelfSettingsViewModel(
         },
       downloadOverMobileData = downloadOverMobileData,
       confirmSignOut = confirmSignOut,
+      lastSync = lastSync,
     )
   }
 
@@ -178,6 +181,8 @@ internal data class AudiobookshelfSettingsViewState(
   val downloads: List<DownloadViewState> = emptyList(),
   val downloadOverMobileData: Boolean,
   val confirmSignOut: Boolean,
+  /** What the last sync found, shown under the status so a missing book can be traced. */
+  val lastSync: SyncReport? = null,
 ) {
   val selectedLibraryIds: List<String>
     get() = libraries.orEmpty().filter { it.selected }.map { it.id }

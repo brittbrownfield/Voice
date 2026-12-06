@@ -37,13 +37,10 @@ internal class LibrarySync(
   private val accountStore: AccountStore,
 ) {
 
-  suspend fun sync(account: Account) {
+  suspend fun sync(account: Account): LibraryCounts {
     val api = http.authenticatedApi(account.serverUrl)
-    val books =
-      account.libraryIds
-        .flatMap { libraryId -> allItems(api, libraryId) }
-        .filter { it.mediaType == "book" }
-        .distinctBy { it.id }
+    val all = account.libraryIds.flatMap { libraryId -> allItems(api, libraryId) }
+    val books = all.filter { it.mediaType == "book" }.distinctBy { it.id }
     val items = books.filter { !it.isMissing && !it.isInvalid && it.media.numTracks > 0 }
     // the server flags items whose files it can't reach right now, their books stay as they are,
     // downloads included
@@ -99,6 +96,12 @@ internal class LibrarySync(
     // stored after the books got their library, so a library never shows without its books
     val libraryNames = api.libraries().libraries.associate { it.id to it.name }
     accountStore.updateData { it?.copy(libraryNames = libraryNames) }
+    return LibraryCounts(
+      libraries = account.libraryIds.size,
+      items = all.size,
+      books = books.size,
+      playable = items.size,
+    )
   }
 
   private suspend fun allItems(
@@ -207,3 +210,11 @@ private inline fun <T> skipBroken(block: () -> T): T? =
     Logger.w(e, "Skipping a server book")
     null
   }
+
+/** What a library sync found on the server. */
+internal data class LibraryCounts(
+  val libraries: Int,
+  val items: Int,
+  val books: Int,
+  val playable: Int,
+)

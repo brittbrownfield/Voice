@@ -11,6 +11,9 @@ interface ServerLibrary {
 
   val reachability: StateFlow<ServerReachability>
 
+  /** What the last sync found, or why it failed. Null until a sync finished. */
+  val lastSync: StateFlow<SyncReport?>
+
   /** Server books that can't play right now: not downloaded while the server can't be reached. */
   val unavailableBooks: Flow<Set<BookId>>
 
@@ -59,3 +62,13 @@ enum class ServerEdit {
   Unreachable,
   Failed,
 }
+
+/** The result of a sync. All counts are null when the sync stopped before it got them. */
+data class SyncReport(
+  val libraries: Int? = null,
+  val itemsOnServer: Int? = null,
+  val booksOnServer: Int? = null,
+  val playableOnServer: Int? = null,
+  val booksInVoice: Int? = null,
+  val problem: String? = null,
+)

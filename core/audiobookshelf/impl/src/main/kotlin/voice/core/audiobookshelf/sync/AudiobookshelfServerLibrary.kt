@@ -13,6 +13,7 @@ import voice.core.audiobookshelf.ServerBookEdit
 import voice.core.audiobookshelf.ServerEdit
 import voice.core.audiobookshelf.ServerLibrary
 import voice.core.audiobookshelf.ServerReachability
+import voice.core.audiobookshelf.SyncReport
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.download.AudiobookshelfDownloads
 import voice.core.audiobookshelf.download.BookDownloadState
@@ -34,6 +35,8 @@ internal constructor(
   override val syncing: StateFlow<Boolean> = audiobookshelfSync.syncing
 
   override val reachability: StateFlow<ServerReachability> = audiobookshelfSync.reachability
+
+  override val lastSync: StateFlow<SyncReport?> = audiobookshelfSync.lastSync
 
   override val unavailableBooks: Flow<Set<BookId>> =
     combine(
