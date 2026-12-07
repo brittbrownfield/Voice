@@ -102,8 +102,9 @@ internal data class MetadataUpdate(
 internal data class AbsTrack(
   val index: Int,
   val ino: String,
-  val startOffset: Double,
-  val duration: Double,
+  val startOffset: Double = 0.0,
+  /** Some servers leave this out for a track they couldn't probe, see [withDurations]. */
+  val duration: Double? = null,
   val title: String? = null,
   val mimeType: String? = null,
   val metadata: AbsFileMetadata? = null,

@@ -22,12 +22,13 @@ internal fun AbsLibraryItem.chapters(): List<Chapter> {
   return media.tracks
     .orEmpty()
     .sortedBy { it.index }
+    .withDurations(media.duration)
     .map { track ->
       val marks = track.marks(bookChapters)
       Chapter(
         id = AudiobookshelfIds.chapterId(itemId = id, trackIndex = track.index, ino = track.ino),
         name = marks.singleOrNull()?.name?.takeIf { it.isNotBlank() } ?: track.name(),
-        duration = (track.duration * 1000).roundToLong().coerceAtLeast(1),
+        duration = ((track.duration ?: 0.0) * 1000).roundToLong().coerceAtLeast(1),
         // tells the sync whether the item changed since it was stored
         fileLastModified = Instant.fromEpochMilliseconds(updatedAt),
         fileSize = track.metadata?.size ?: 0L,
@@ -36,9 +37,20 @@ internal fun AbsLibraryItem.chapters(): List<Chapter> {
     }
 }
 
+/**
+ * Fills in a missing track length: up to where the next track starts, or for the last track, up to
+ * the end of the book.
+ */
+internal fun List<AbsTrack>.withDurations(bookDuration: Double): List<AbsTrack> =
+  mapIndexed { index, track ->
+    if (track.duration != null) return@mapIndexed track
+    val end = getOrNull(index + 1)?.startOffset ?: bookDuration
+    track.copy(duration = (end - track.startOffset).coerceAtLeast(0.0))
+  }
+
 private fun AbsTrack.marks(bookChapters: List<AbsChapter>): List<MarkData> {
   val trackStart = startOffset
-  val trackEnd = startOffset + duration
+  val trackEnd = startOffset + (duration ?: 0.0)
   val running = bookChapters.lastOrNull { it.start <= trackStart + BOUNDARY_TOLERANCE_SECONDS }
   val startingInside = bookChapters.filter {
     it.start > trackStart + BOUNDARY_TOLERANCE_SECONDS &&
