@@ -1,5 +1,6 @@
 package voice.features.bookOverview.views
 
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -14,8 +15,9 @@ import voice.core.ui.R as UiR
 internal fun SettingsIcon(
   showFolderAccessBadge: Boolean,
   onSettingsClick: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
-  IconButton(onSettingsClick) {
+  IconButton(onSettingsClick, modifier) {
     BadgedBox(
       badge = {
         if (showFolderAccessBadge) {

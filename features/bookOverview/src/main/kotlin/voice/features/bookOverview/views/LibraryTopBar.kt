@@ -2,6 +2,8 @@
 
 package voice.features.bookOverview.views
 
+import androidx.compose.foundation.shape.CircleShape
+import voice.core.ui.glowGlass
 import voice.core.ui.glowBehind
 import voice.core.ui.glowNight
 import voice.core.ui.glowRimBrush
@@ -73,6 +75,11 @@ internal fun LibraryTopBar(
     }
     showLoading = isLoading
   }
+  // round glass buttons beside the search bar, like the mockup's
+  val glassCircle =
+    Modifier.padding(start = 6.dp)
+      .size(44.dp)
+      .glowGlass(MaterialTheme.colorScheme.primary, CircleShape, glow = 0.35F, glowRadius = 8.dp)
   Box(modifier) {
     AppBarWithSearch(
       state = rememberSearchBarState(),
@@ -87,7 +94,7 @@ internal fun LibraryTopBar(
       },
       actions = {
         if (showFilter) {
-          IconButton(onClick = onFilterClick) {
+          IconButton(onClick = onFilterClick, modifier = glassCircle) {
             Icon(
               painter = painterResource(UiR.drawable.ic_sort),
               contentDescription = stringResource(StringsR.string.library_filter),
@@ -97,6 +104,7 @@ internal fun LibraryTopBar(
         SettingsIcon(
           showFolderAccessBadge = showFolderAccessBadge,
           onSettingsClick = onSettingsClick,
+          modifier = glassCircle,
         )
       },
       // the pill draws its own container, so it can grow into the search field

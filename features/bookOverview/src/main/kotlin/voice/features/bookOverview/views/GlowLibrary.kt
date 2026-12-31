@@ -75,6 +75,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import java.text.NumberFormat
 import kotlin.math.absoluteValue
@@ -108,9 +109,9 @@ internal fun GlowBackdrop(
       .background(
         Brush.verticalGradient(
           if (night) {
-            listOf(wash.copy(alpha = 0.42F), wash.copy(alpha = 0.22F), wash.copy(alpha = 0.12F))
+            listOf(wash.copy(alpha = 0.16F), wash.copy(alpha = 0.06F), Color.Transparent)
           } else {
-            listOf(wash.copy(alpha = 0.22F), wash.copy(alpha = 0.10F), Color.Transparent)
+            listOf(wash.copy(alpha = 0.10F), wash.copy(alpha = 0.03F), Color.Transparent)
           },
         ),
       ),
@@ -124,7 +125,7 @@ internal fun GlowBackdrop(
         Modifier.fillMaxWidth()
           .height(640.dp)
           .graphicsLayer {
-            alpha = if (night) 0.55F else 0.32F
+            alpha = if (night) 0.28F else 0.16F
             compositingStrategy = CompositingStrategy.Offscreen
           }
           .blur(80.dp)
@@ -204,158 +205,154 @@ internal fun GlowCoverFlow(
   LaunchedEffect(focused.cover) { onFocusedCoverChange(focused.cover) }
   CoverTheme(cover = focused.cover) {
     val glow = MaterialTheme.colorScheme.primary
+    val night = glowNight()
+    val focusedPlaying = playing && focused.id == currentBookId
     Column(
       modifier
         .fillMaxWidth()
         .padding(top = 4.dp)
-        .glowGlass(accent = glow, shape = HeroShape, glow = 0.8F, glowRadius = 24.dp)
-        .padding(horizontal = 12.dp, vertical = 16.dp),
-      horizontalAlignment = Alignment.CenterHorizontally,
+        .glowGlass(accent = glow, shape = HeroShape, glow = 1F, glowRadius = 26.dp, rimWidth = 1.8.dp)
+        .background(glow.copy(alpha = if (night) 0.07F else 0.05F), HeroShape)
+        .padding(vertical = 18.dp),
     ) {
       Text(
-        text = stringResource(greetingRes()).uppercase(),
-        style = MaterialTheme.typography.labelMediumEmphasized,
+        text =
+          (stringResource(greetingRes()) + " · " + stringResource(R.string.library_continue_listening))
+            .uppercase(),
+        style = MaterialTheme.typography.labelMediumEmphasized.copy(letterSpacing = 1.6.sp),
         color = glow,
-        modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(horizontal = 18.dp),
       )
-      Text(
-        text = stringResource(R.string.library_continue_listening),
-        style = MaterialTheme.typography.headlineSmallEmphasized.bookText(),
-        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 4.dp),
-      )
-      BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val coverSize: Dp = (maxWidth * 0.58F).coerceAtMost(290.dp)
-        val side = (maxWidth - coverSize) / 2
-        HorizontalPager(
-          state = pagerState,
-          contentPadding = PaddingValues(horizontal = side),
-          modifier = Modifier.fillMaxWidth().height(coverSize + 56.dp),
-        ) { page ->
-          val book = books[page].value
-          Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            GlowCover(
-              book = book,
-              glow = glow,
-              glowStrength = 1F - pageDistance(pagerState.currentPage, pagerState.currentPageOffsetFraction, page),
-              modifier =
-                Modifier.size(coverSize)
-                  .graphicsLayer {
-                    val offset =
-                      (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
-                    val distance = offset.absoluteValue.coerceAtMost(1F)
-                    rotationY = (offset * 45F).coerceIn(-50F, 50F)
-                    // pull the side covers in, so they peek out from behind the focused one
-                    translationX = offset.coerceIn(-1.5F, 1.5F) * size.width * 0.32F
-                    val scale = 1F - 0.24F * distance
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = 1F - 0.45F * distance
-                    cameraDistance = 14F * density
+      Spacer(Modifier.height(14.dp))
+      // swipe between the books in progress, each a cover with its details beside it
+      HorizontalPager(
+        state = pagerState,
+        contentPadding = PaddingValues(horizontal = 18.dp),
+        pageSpacing = 18.dp,
+        modifier = Modifier.fillMaxWidth(),
+      ) { page ->
+        val book = books[page].value
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier =
+            Modifier.fillMaxWidth()
+              .graphicsLayer {
+                alpha = 1F - 0.5F * pageDistance(pagerState.currentPage, pagerState.currentPageOffsetFraction, page)
+              }
+              .libraryItemClickable(
+                selected = null,
+                onClick = {
+                  if (page == pagerState.currentPage || selection) {
+                    onBookClick(book.id)
+                  } else {
+                    scope.launch { pagerState.animateScrollToPage(page) }
                   }
-                  .libraryItemClickable(
-                    selected = null,
-                    onClick = {
-                      if (page == pagerState.currentPage || selection) {
-                        onBookClick(book.id)
-                      } else {
-                        scope.launch { pagerState.animateScrollToPage(page) }
-                      }
-                    },
-                    onLongClick = { onBookLongClick(book.id) },
-                  ),
+                },
+                onLongClick = { onBookLongClick(book.id) },
+              ),
+        ) {
+          GlowCover(
+            book = book,
+            glow = glow,
+            glowStrength = 0.8F,
+            modifier = Modifier.size(HeroCoverSize),
+          )
+          Spacer(Modifier.width(16.dp))
+          Column(Modifier.weight(1F)) {
+            Text(
+              text = book.name,
+              style = MaterialTheme.typography.titleLargeEmphasized.bookText(),
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
             )
+            if (book.author != null) {
+              Text(
+                text = book.author,
+                style = MaterialTheme.typography.bodyMedium.bookText(),
+                color = glow,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+              if (book.series != null) {
+                GlowChip(book.series, glow, Modifier.weight(1F, fill = false))
+              }
+              GlowChip(
+                stringResource(R.string.playback_book_progress_remaining, book.remainingTime),
+                glow,
+              )
+            }
           }
         }
       }
-      Spacer(Modifier.height(8.dp))
-      Text(
-        text = focused.name,
-        style = MaterialTheme.typography.titleLargeEmphasized.bookText(),
-        textAlign = TextAlign.Center,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(horizontal = 24.dp),
-      )
-      val byline = listOfNotNull(focused.author, focused.series).joinToString(" · ")
-      if (byline.isNotEmpty()) {
-        Text(
-          text = byline,
-          style = MaterialTheme.typography.bodyLarge.bookText(),
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
-      }
-      Spacer(Modifier.height(16.dp))
+      Spacer(Modifier.height(18.dp))
       GlowWave(
         progress = focused.progress,
-        playing = playing && focused.id == currentBookId,
+        playing = focusedPlaying,
         glow = glow,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
       )
-      Spacer(Modifier.height(8.dp))
+      Spacer(Modifier.height(4.dp))
       val percentFormat = remember { NumberFormat.getPercentInstance() }
-      Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-        Text(
-          text =
-            stringResource(
-              R.string.playback_book_progress_read,
-              percentFormat.format(focused.progress.toDouble()),
-            ),
-          style = MaterialTheme.typography.labelLargeEmphasized,
-          color = glow,
-          modifier = Modifier.weight(1F),
-          maxLines = 1,
-        )
-        Text(
-          text = stringResource(R.string.playback_book_progress_remaining, focused.remainingTime),
-          style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          maxLines = 1,
-        )
-      }
+      Text(
+        text =
+          stringResource(
+            R.string.playback_book_progress_read,
+            percentFormat.format(focused.progress.toDouble()),
+          ),
+        style = MaterialTheme.typography.labelLargeEmphasized,
+        color = glow,
+        maxLines = 1,
+        modifier = Modifier.padding(horizontal = 18.dp),
+      )
       if (!selection) {
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(10.dp))
         Row(
+          modifier = Modifier.fillMaxWidth(),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(24.dp),
+          horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
         ) {
-          if (focused.id == currentBookId) {
-            FilledTonalIconButton(
-              onClick = onRewindClick,
-              modifier = Modifier.size(48.dp).glowGlass(glow, CircleShape, glow = 0.5F, glowRadius = 10.dp),
-              colors = glassButtonColors(),
-            ) {
-              Icon(
-                painter = painterResource(UiR.drawable.ic_replay),
-                contentDescription = stringResource(R.string.playback_action_rewind),
-              )
-            }
-          } else {
-            Spacer(Modifier.size(48.dp))
+          val canRewind = focused.id == currentBookId
+          FilledTonalIconButton(
+            onClick = onRewindClick,
+            enabled = canRewind,
+            modifier =
+              Modifier.size(48.dp)
+                .graphicsLayer { alpha = if (canRewind) 1F else 0.4F }
+                .glowGlass(glow, CircleShape, glow = 0.4F, glowRadius = 10.dp),
+            colors = glassButtonColors(),
+          ) {
+            Icon(
+              painter = painterResource(UiR.drawable.ic_replay),
+              contentDescription = stringResource(R.string.playback_action_rewind),
+            )
           }
           Box(contentAlignment = Alignment.Center) {
             GlowHalo(
               color = glow,
               shape = CircleShape,
-              blur = 30.dp,
+              blur = 26.dp,
               alpha = 0.9F,
-              modifier = Modifier.size(100.dp),
+              modifier = Modifier.size(78.dp),
             )
             PlayButton(
-              playing = playing && focused.id == currentBookId,
+              playing = focusedPlaying,
               onClick = {
-                val starting = !(playing && focused.id == currentBookId)
+                val starting = !focusedPlaying
                 keepFocusOn = focused.id
                 onPlayClick(focused.id)
                 if (starting) onBookClick(focused.id)
               },
-              size = 76.dp,
+              size = 66.dp,
             )
           }
           FilledTonalIconButton(
             onClick = { onBookClick(focused.id) },
-            modifier = Modifier.size(48.dp).glowGlass(glow, CircleShape, glow = 0.5F, glowRadius = 10.dp),
+            modifier = Modifier.size(48.dp).glowGlass(glow, CircleShape, glow = 0.4F, glowRadius = 10.dp),
             colors = glassButtonColors(),
           ) {
             Icon(
@@ -365,9 +362,47 @@ internal fun GlowCoverFlow(
           }
         }
       }
+      if (books.size > 1) {
+        Spacer(Modifier.height(12.dp))
+        Row(
+          Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        ) {
+          repeat(books.size.coerceAtMost(8)) { index ->
+            val active = index == pagerState.currentPage
+            Box(
+              Modifier.size(width = if (active) 18.dp else 6.dp, height = 6.dp)
+                .background(glow.copy(alpha = if (active) 1F else 0.3F), CircleShape),
+            )
+          }
+        }
+      }
     }
   }
 }
+
+/** A small glass pill with [text], rimmed in [accent]. */
+@Composable
+private fun GlowChip(
+  text: String,
+  accent: Color,
+  modifier: Modifier = Modifier,
+) {
+  Text(
+    text = text,
+    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+    color = MaterialTheme.colorScheme.onSurface,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+    modifier =
+      modifier
+        .background(accent.copy(alpha = if (glowNight()) 0.16F else 0.10F), CircleShape)
+        .border(1.dp, accent.copy(alpha = 0.55F), CircleShape)
+        .padding(horizontal = 10.dp, vertical = 4.dp),
+  )
+}
+
+private val HeroCoverSize = 112.dp
 
 private fun greetingRes(): Int =
   when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
@@ -411,9 +446,9 @@ private fun GlowWave(
       trackColor = glow.copy(alpha = 0.22F),
       stroke = stroke,
       trackStroke = stroke,
-      amplitude = { if (playing) amplitude else 0F },
+      amplitude = { amplitude },
       wavelength = 26.dp,
-      waveSpeed = 26.dp * ProgressWave.WavesPerSecond * 2,
+      waveSpeed = if (playing) 26.dp * ProgressWave.WavesPerSecond * 2 else 0.dp,
     )
   }
 }

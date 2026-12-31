@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidPath
@@ -32,23 +33,47 @@ import androidx.compose.ui.unit.dp
 @ReadOnlyComposable
 fun glowNight(): Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5F
 
-/** The screen behind everything: deep navy at night, soft lavender white by day. */
+/**
+ * The screen behind everything: deep navy with soft violet and indigo light at night, lavender
+ * white with a faint blush by day.
+ */
 @Composable
-fun Modifier.glowScreenBackground(): Modifier =
-  background(
-    if (glowNight()) {
-      Brush.verticalGradient(listOf(Color(0xFF1B1330), Color(0xFF111426), Color(0xFF0B0D1A)))
+fun Modifier.glowScreenBackground(): Modifier {
+  val night = glowNight()
+  return drawBehind {
+    if (night) {
+      drawRect(Brush.verticalGradient(listOf(Color(0xFF15122A), Color(0xFF0F1224), Color(0xFF0A0C18))))
     } else {
-      Brush.verticalGradient(listOf(Color(0xFFF3F0FB), Color(0xFFF1F2FA), Color(0xFFEEF1F8)))
-    },
-  )
+      drawRect(Brush.verticalGradient(listOf(Color(0xFFF6F3FC), Color(0xFFF2F2FA), Color(0xFFEFF1F8))))
+    }
+    val r = size.maxDimension * 0.6F
+    drawCircle(
+      Brush.radialGradient(
+        listOf((if (night) Color(0xFF6D3FD8) else Color(0xFFC9B6FF)).copy(alpha = if (night) 0.30F else 0.35F), Color.Transparent),
+        center = Offset(size.width * 0.95F, size.height * 0.08F),
+        radius = r,
+      ),
+      radius = r,
+      center = Offset(size.width * 0.95F, size.height * 0.08F),
+    )
+    drawCircle(
+      Brush.radialGradient(
+        listOf((if (night) Color(0xFF2C3BA8) else Color(0xFFFFD3C2)).copy(alpha = if (night) 0.28F else 0.30F), Color.Transparent),
+        center = Offset(size.width * 0.05F, size.height * 0.72F),
+        radius = r,
+      ),
+      radius = r,
+      center = Offset(size.width * 0.05F, size.height * 0.72F),
+    )
+  }
+}
 
 /** The fill of a glass surface. */
 @Composable
 @ReadOnlyComposable
 fun glowGlassFill(strength: Float = 1F): Color =
-  if (glowNight()) Color.White.copy(alpha = 0.08F * strength)
-  else Color.White.copy(alpha = (0.62F * strength).coerceAtMost(0.9F))
+  if (glowNight()) Color(0xFF1C2038).copy(alpha = (0.72F * strength).coerceAtMost(0.95F))
+  else Color.White.copy(alpha = (0.78F * strength).coerceAtMost(0.95F))
 
 /**
  * A glass surface in [shape]: a soft [accent] glow behind it, a frosted fill and an [accent] rim.
@@ -63,8 +88,8 @@ fun Modifier.glowGlass(
   rimWidth: Dp = 1.5.dp,
 ): Modifier {
   val night = glowNight()
-  val glowColor = accent.copy(alpha = (if (night) 0.38F else 0.26F) * glow)
-  val rim = accent.copy(alpha = if (night) 0.6F else 0.55F)
+  val glowColor = accent.copy(alpha = (if (night) 0.55F else 0.32F) * glow)
+  val rim = accent.copy(alpha = if (night) 0.85F else 0.7F)
   val fill = glowGlassFill()
   return this
     .then(if (glow > 0F) Modifier.glowBehind(glowColor, shape, glowRadius) else Modifier)
@@ -73,7 +98,7 @@ fun Modifier.glowGlass(
     .border(rimWidth, rim, shape)
 }
 
-/** A soft blurred copy of [shape] in [color] behind the content, spilling past its bounds. */
+/** A soft blurred ring along [shape]'s edge in [color], spilling past its bounds. */
 fun Modifier.glowBehind(
   color: Color,
   shape: Shape,
@@ -86,6 +111,8 @@ fun Modifier.glowBehind(
     val paint =
       android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         this.color = argb
+        style = android.graphics.Paint.Style.STROKE
+        strokeWidth = radius.toPx() * 0.9F
         maskFilter = BlurMaskFilter(radius.toPx(), BlurMaskFilter.Blur.NORMAL)
       }
     drawIntoCanvas { it.nativeCanvas.drawPath(path.asAndroidPath(), paint) }

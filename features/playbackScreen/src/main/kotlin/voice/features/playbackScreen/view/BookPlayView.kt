@@ -29,6 +29,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import voice.core.data.BookId
 import voice.core.ui.AuroraBackground
+import voice.core.ui.glowNight
 import voice.core.ui.CoverTheme
 import voice.core.ui.LocalSharedTransitionScope
 import voice.core.ui.VoiceTheme
@@ -61,6 +62,7 @@ internal fun BookPlayView(
   snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
   val clock = rememberAnimationClock(running = viewState.playing)
+  val night = glowNight()
   val dragDownToClose = rememberDragDownToCloseState()
   BoxWithConstraints(Modifier.fillMaxSize().dragDownToClose(dragDownToClose)) {
     // split screen panes are often wider than tall, but too narrow or too short for a cover next to
@@ -75,13 +77,18 @@ internal fun BookPlayView(
       model = rememberCoverThumbnailRequest(viewState.cover),
       contentDescription = null,
       contentScale = ContentScale.Crop,
-      modifier = Modifier.fillMaxSize().blur(90.dp).graphicsLayer { alpha = 0.55F },
+      modifier = Modifier.fillMaxSize().blur(90.dp).graphicsLayer { alpha = if (night) 0.55F else 0.4F },
     )
+    // darkens at night and lightens by day, so the theme's text stays readable on the cover
     Box(
       Modifier.fillMaxSize()
         .background(
           Brush.verticalGradient(
-            listOf(Color.Black.copy(alpha = 0.2F), Color.Black.copy(alpha = 0.6F)),
+            if (night) {
+              listOf(Color.Black.copy(alpha = 0.2F), Color.Black.copy(alpha = 0.6F))
+            } else {
+              listOf(Color.White.copy(alpha = 0.45F), Color.White.copy(alpha = 0.72F))
+            },
           ),
         ),
     )
