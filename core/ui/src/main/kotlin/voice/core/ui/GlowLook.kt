@@ -10,7 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
@@ -83,14 +84,11 @@ fun Modifier.glowBehind(
     val argb = color.toArgb()
     val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawBehind)) }
     val paint =
-      Paint().apply {
-        asFrameworkPaint().apply {
-          isAntiAlias = true
-          this.color = argb
-          maskFilter = BlurMaskFilter(radius.toPx(), BlurMaskFilter.Blur.NORMAL)
-        }
+      android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = argb
+        maskFilter = BlurMaskFilter(radius.toPx(), BlurMaskFilter.Blur.NORMAL)
       }
-    drawIntoCanvas { it.drawPath(path, paint) }
+    drawIntoCanvas { it.nativeCanvas.drawPath(path.asAndroidPath(), paint) }
   }
 
 /** The gradient rim of the Glow search bar, in [accent]. */
