@@ -414,7 +414,7 @@ internal fun BookOverview(
     Modifier.fillMaxWidth()
       .windowInsetsTopHeight(WindowInsets.statusBars)
       .background(
-        if (glowNight()) Color(0xFF1B1330).copy(alpha = 0.85F) else Color(0xFFF3F0FB).copy(alpha = 0.85F),
+        if (glowNight()) Color(0xFF15122A).copy(alpha = 0.85F) else Color(0xFFF6F3FC).copy(alpha = 0.85F),
       ),
   )
   }

@@ -77,7 +77,7 @@ internal fun LibraryTopBar(
   }
   // round glass buttons beside the search bar, like the mockup's
   val glassCircle =
-    Modifier.padding(start = 6.dp)
+    Modifier.padding(horizontal = 4.dp)
       .size(44.dp)
       .glowGlass(MaterialTheme.colorScheme.primary, CircleShape, glow = 0.35F, glowRadius = 8.dp)
   Box(modifier) {

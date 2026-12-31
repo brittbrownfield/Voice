@@ -147,12 +147,13 @@ internal fun GlowCover(
   glow: Color,
   glowStrength: Float,
   modifier: Modifier = Modifier,
+  glowBlur: Dp = 44.dp,
 ) {
   Box(modifier) {
     GlowHalo(
       color = glow,
       shape = CoverShape,
-      blur = 44.dp,
+      blur = glowBlur,
       alpha = 0.95F,
       modifier =
         Modifier.fillMaxSize().graphicsLayer {
@@ -211,7 +212,7 @@ internal fun GlowCoverFlow(
       modifier
         .fillMaxWidth()
         .padding(top = 4.dp)
-        .glowGlass(accent = glow, shape = HeroShape, glow = 1F, glowRadius = 26.dp, rimWidth = 1.8.dp)
+        .glowGlass(accent = glow, shape = HeroShape, glow = 1F, glowRadius = 18.dp, rimWidth = 1.8.dp)
         .background(glow.copy(alpha = if (night) 0.07F else 0.05F), HeroShape)
         .padding(vertical = 18.dp),
     ) {
@@ -225,11 +226,11 @@ internal fun GlowCoverFlow(
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(horizontal = 18.dp),
       )
-      Spacer(Modifier.height(14.dp))
       // swipe between the books in progress, each a cover with its details beside it
       HorizontalPager(
         state = pagerState,
-        contentPadding = PaddingValues(horizontal = 18.dp),
+        // vertical room, as the pager cuts off whatever reaches past it, like the cover's glow
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
         pageSpacing = 18.dp,
         modifier = Modifier.fillMaxWidth(),
       ) { page ->
@@ -257,6 +258,7 @@ internal fun GlowCoverFlow(
             book = book,
             glow = glow,
             glowStrength = 0.8F,
+            glowBlur = 18.dp,
             modifier = Modifier.size(HeroCoverSize),
           )
           Spacer(Modifier.width(16.dp))
@@ -289,7 +291,7 @@ internal fun GlowCoverFlow(
           }
         }
       }
-      Spacer(Modifier.height(18.dp))
+      Spacer(Modifier.height(2.dp))
       GlowWave(
         progress = focused.progress,
         playing = focusedPlaying,

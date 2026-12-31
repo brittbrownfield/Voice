@@ -2,6 +2,8 @@
 
 package voice.features.bookOverview.views
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.layout
 import voice.core.ui.glowGlass
 import voice.core.ui.bookText
 import androidx.compose.foundation.layout.height
@@ -144,7 +146,8 @@ internal fun Library(
         PaddingValues(
           start = horizontalPadding,
           end = horizontalPadding,
-          top = 8.dp,
+          // room for the Continue listening card's glow, which the grid would cut off
+          top = 24.dp,
           // room to scroll the last books above the floating play button or toolbar
           bottom = if (viewState.playButtonState != null || selection != null) 104.dp else 24.dp,
         ),
@@ -258,7 +261,9 @@ internal fun Library(
             )
             LazyRow(
               horizontalArrangement = Arrangement.spacedBy(12.dp),
-              contentPadding = PaddingValues(horizontal = 4.dp),
+              // edge to edge, so the cards' glows fade out instead of being cut at the grid's padding
+              modifier = Modifier.bleed(horizontalPadding),
+              contentPadding = PaddingValues(horizontal = horizontalPadding + 4.dp),
             ) {
               items(items = viewState.allSeries, key = { item -> item.key }) { item ->
                 val glassCard =
@@ -317,9 +322,10 @@ internal fun Library(
             contentType = "shelf",
           ) {
             LazyRow(
-              modifier = Modifier.entrance(entrance, shelfIndex),
               horizontalArrangement = Arrangement.spacedBy(12.dp),
-              contentPadding = PaddingValues(horizontal = 4.dp),
+              // edge to edge, so the cards' glows fade out instead of being cut at the grid's padding
+              modifier = Modifier.entrance(entrance, shelfIndex).bleed(horizontalPadding),
+              contentPadding = PaddingValues(horizontal = horizontalPadding + 4.dp),
             ) {
               items(items = items, key = { item -> item.key }) { item ->
                 val itemModifier = Modifier.width(ShelfTileWidth)
@@ -665,3 +671,17 @@ private fun HiddenBooksButton(
     Text(pluralStringResource(R.plurals.library_hidden_books, count, count))
   }
 }
+
+/** Reaches [by] past the parent's padding on both sides. */
+private fun Modifier.bleed(by: Dp): Modifier =
+  layout { measurable, constraints ->
+    val extra = if (constraints.hasBoundedWidth) by.roundToPx() * 2 else 0
+    val placeable =
+      measurable.measure(
+        constraints.copy(
+          minWidth = constraints.minWidth + extra,
+          maxWidth = constraints.maxWidth + extra,
+        ),
+      )
+    layout(placeable.width - extra, placeable.height) { placeable.place(-extra / 2, 0) }
+  }

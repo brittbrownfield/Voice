@@ -88,7 +88,7 @@ fun Modifier.glowGlass(
   rimWidth: Dp = 1.5.dp,
 ): Modifier {
   val night = glowNight()
-  val glowColor = accent.copy(alpha = (if (night) 0.55F else 0.32F) * glow)
+  val glowColor = accent.copy(alpha = (if (night) 0.42F else 0.32F) * glow)
   val rim = accent.copy(alpha = if (night) 0.85F else 0.7F)
   val fill = glowGlassFill()
   return this
