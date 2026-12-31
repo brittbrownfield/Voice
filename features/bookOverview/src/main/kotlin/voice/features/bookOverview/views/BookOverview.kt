@@ -2,6 +2,9 @@
 
 package voice.features.bookOverview.views
 
+import voice.core.ui.glowScreenBackground
+import voice.core.ui.glowNight
+import voice.core.ui.CoverTheme
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -277,7 +280,7 @@ internal fun BookOverview(
       }
     }
   }
-  Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+  Box(modifier.fillMaxSize().glowScreenBackground()) {
   if (viewState.coverFlow.isNotEmpty()) {
     GlowBackdrop(
       cover = focusedCover ?: viewState.coverFlow.first().value.cover,
@@ -297,6 +300,8 @@ internal fun BookOverview(
         transitionSpec = { fadeIn() togetherWith fadeOut() },
       ) { selection ->
         if (selection == null) {
+          // the search bar's rim glows in the color of the book in front
+          CoverTheme(cover = focusedCover ?: viewState.coverFlow.firstOrNull()?.value?.cover) {
           LibraryTopBar(
             showSearch = viewState.showSearchIcon,
             showFolderAccessBadge = viewState.showFolderAccessBadge,
@@ -307,6 +312,7 @@ internal fun BookOverview(
             onFilterClick = { showFilterSheet = true },
             onSettingsClick = onSettingsClick,
           )
+          }
         } else {
           SelectionTopBar(
             selection = selection,
@@ -407,7 +413,9 @@ internal fun BookOverview(
   Box(
     Modifier.fillMaxWidth()
       .windowInsetsTopHeight(WindowInsets.statusBars)
-      .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85F)),
+      .background(
+        if (glowNight()) Color(0xFF1B1330).copy(alpha = 0.85F) else Color(0xFFF3F0FB).copy(alpha = 0.85F),
+      ),
   )
   }
   if (showFilterSheet) {

@@ -2,6 +2,7 @@
 
 package voice.features.bookOverview.views
 
+import voice.core.ui.glowGlass
 import voice.core.ui.bookText
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.mutableIntStateOf
@@ -261,10 +262,9 @@ internal fun Library(
             ) {
               items(items = viewState.allSeries, key = { item -> item.key }) { item ->
                 val glassCard =
-                  Modifier.width(ShelfTileWidth + 24.dp)
-                    .clip(GlassCardShape)
-                    .background(Color.White.copy(alpha = 0.08F))
-                    .border(1.dp, Color.White.copy(alpha = 0.14F), GlassCardShape)
+                  Modifier.padding(vertical = 14.dp)
+                    .width(ShelfTileWidth + 24.dp)
+                    .glowGlass(MaterialTheme.colorScheme.primary, GlassCardShape, glow = 0.5F)
                     .padding(12.dp)
                 if (item is LibraryItem.Book) {
                   GridBook(
@@ -283,12 +283,8 @@ internal fun Library(
                     },
                     onLongClick = { onSeriesLongClick(item.series.name) },
                     selected = selected(item.series.bookIds),
-                    modifier =
-                      Modifier.width(ShelfTileWidth + 24.dp)
-                        .clip(GlassCardShape)
-                        .background(Color.White.copy(alpha = 0.08F))
-                        .border(1.dp, Color.White.copy(alpha = 0.14F), GlassCardShape)
-                        .padding(12.dp),
+                    glass = true,
+                    modifier = Modifier.padding(vertical = 14.dp).width(ShelfTileWidth + 24.dp),
                   )
                 }
               }
@@ -345,12 +341,8 @@ internal fun Library(
                       },
                       onLongClick = { onSeriesLongClick(item.series.name) },
                       selected = selected(item.series.bookIds),
-                      modifier =
-                        Modifier.width(ShelfTileWidth + 24.dp)
-                          .clip(GlassCardShape)
-                          .background(Color.White.copy(alpha = 0.08F))
-                          .border(1.dp, Color.White.copy(alpha = 0.14F), GlassCardShape)
-                          .padding(12.dp),
+                      glass = true,
+                      modifier = Modifier.padding(vertical = 14.dp).width(ShelfTileWidth + 24.dp),
                     )
                   is LibraryItem.Author ->
                     GridAuthor(
@@ -529,6 +521,7 @@ internal fun Library(
                 onClick = { onItemClick(item.series.bookIds) { onSeriesClick(item.series.name) } },
                 onLongClick = { onSeriesLongClick(item.series.name) },
                 selected = selected(item.series.bookIds),
+                glass = true,
                 modifier = itemModifier,
               )
             is LibraryItem.Author ->

@@ -2,6 +2,9 @@
 
 package voice.features.bookOverview.views
 
+import voice.core.ui.glowBehind
+import voice.core.ui.glowNight
+import voice.core.ui.glowRimBrush
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -126,6 +129,8 @@ private fun LibrarySearchPill(
   modifier: Modifier = Modifier,
 ) {
   val shape = SearchBarDefaults.inputFieldShape
+  val accent = MaterialTheme.colorScheme.primary
+  val night = glowNight()
   Surface(
     onClick = onClick,
     modifier =
@@ -133,10 +138,12 @@ private fun LibrarySearchPill(
         .searchBarSharedBounds(shape)
         .testTag("library_search")
         .fillMaxWidth()
-        .height(SearchBarDefaults.InputFieldHeight),
+        .height(SearchBarDefaults.InputFieldHeight)
+        .glowBehind(accent.copy(alpha = if (night) 0.32F else 0.22F), shape, 16.dp),
     shape = shape,
-    color = Color.White.copy(alpha = 0.10F),
-    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16F)),
+    // the Glow Launcher search: a gradient rim around see-through glass
+    color = if (night) Color(0xFF141826).copy(alpha = 0.62F) else Color.White.copy(alpha = 0.72F),
+    border = BorderStroke(1.8.dp, glowRimBrush(accent)),
     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
   ) {
     Row(
@@ -147,7 +154,11 @@ private fun LibrarySearchPill(
         if (showSpinner) {
           LoadingIndicator()
         } else {
-          Icon(painter = painterResource(UiR.drawable.ic_search), contentDescription = null)
+          Icon(
+            painter = painterResource(UiR.drawable.ic_search),
+            contentDescription = null,
+            tint = accent,
+          )
         }
       }
       Spacer(Modifier.width(16.dp))

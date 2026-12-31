@@ -13,6 +13,17 @@ import voice.core.ui.rememberCoverSeedColor
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.animateColorAsState
 import voice.core.ui.GlowHalo
+import voice.core.ui.ProgressWave
+import voice.core.ui.glowBehind
+import voice.core.ui.glowGlass
+import voice.core.ui.glowGlassFill
+import voice.core.ui.glowNight
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.WavyProgressIndicatorDefaults
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -84,10 +95,11 @@ internal fun GlowBackdrop(
   modifier: Modifier = Modifier,
 ) {
   val surface = MaterialTheme.colorScheme.surface
+  val night = glowNight()
   val seed = rememberCoverSeedColor(cover)
   val wash by
     animateColorAsState(
-      targetValue = seed?.let { coverColorScheme(it, dark = true).primary } ?: surface,
+      targetValue = seed?.let { coverColorScheme(it, dark = night).primary } ?: surface,
       animationSpec = tween(600),
       label = "wash",
     )
@@ -95,7 +107,11 @@ internal fun GlowBackdrop(
     Modifier.fillMaxSize()
       .background(
         Brush.verticalGradient(
-          listOf(wash.copy(alpha = 0.42F), wash.copy(alpha = 0.22F), wash.copy(alpha = 0.12F)),
+          if (night) {
+            listOf(wash.copy(alpha = 0.42F), wash.copy(alpha = 0.22F), wash.copy(alpha = 0.12F))
+          } else {
+            listOf(wash.copy(alpha = 0.22F), wash.copy(alpha = 0.10F), Color.Transparent)
+          },
         ),
       ),
   )
@@ -108,7 +124,7 @@ internal fun GlowBackdrop(
         Modifier.fillMaxWidth()
           .height(640.dp)
           .graphicsLayer {
-            alpha = 0.55F
+            alpha = if (night) 0.55F else 0.32F
             compositingStrategy = CompositingStrategy.Offscreen
           }
           .blur(80.dp)
@@ -188,7 +204,14 @@ internal fun GlowCoverFlow(
   LaunchedEffect(focused.cover) { onFocusedCoverChange(focused.cover) }
   CoverTheme(cover = focused.cover) {
     val glow = MaterialTheme.colorScheme.primary
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+      modifier
+        .fillMaxWidth()
+        .padding(top = 4.dp)
+        .glowGlass(accent = glow, shape = HeroShape, glow = 0.8F, glowRadius = 24.dp)
+        .padding(horizontal = 12.dp, vertical = 16.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
       Text(
         text = stringResource(greetingRes()).uppercase(),
         style = MaterialTheme.typography.labelMediumEmphasized,
@@ -264,14 +287,15 @@ internal fun GlowCoverFlow(
         )
       }
       Spacer(Modifier.height(16.dp))
-      GlowProgress(
+      GlowWave(
         progress = focused.progress,
+        playing = playing && focused.id == currentBookId,
         glow = glow,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
       )
       Spacer(Modifier.height(8.dp))
       val percentFormat = remember { NumberFormat.getPercentInstance() }
-      Row(Modifier.fillMaxWidth().padding(horizontal = 32.dp)) {
+      Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
         Text(
           text =
             stringResource(
@@ -299,7 +323,7 @@ internal fun GlowCoverFlow(
           if (focused.id == currentBookId) {
             FilledTonalIconButton(
               onClick = onRewindClick,
-              modifier = Modifier.size(48.dp).border(1.dp, GlassRim, CircleShape),
+              modifier = Modifier.size(48.dp).glowGlass(glow, CircleShape, glow = 0.5F, glowRadius = 10.dp),
               colors = glassButtonColors(),
             ) {
               Icon(
@@ -331,7 +355,7 @@ internal fun GlowCoverFlow(
           }
           FilledTonalIconButton(
             onClick = { onBookClick(focused.id) },
-            modifier = Modifier.size(48.dp).border(1.dp, GlassRim, CircleShape),
+            modifier = Modifier.size(48.dp).glowGlass(glow, CircleShape, glow = 0.5F, glowRadius = 10.dp),
             colors = glassButtonColors(),
           ) {
             Icon(
@@ -359,28 +383,38 @@ private fun pageDistance(
   page: Int,
 ): Float = ((currentPage - page) + offsetFraction).absoluteValue.coerceAtMost(1F)
 
+/** The book's progress as a wave that rolls while it plays and lies flat while paused. */
 @Composable
-private fun GlowProgress(
+private fun GlowWave(
   progress: Float,
+  playing: Boolean,
   glow: Color,
   modifier: Modifier = Modifier,
 ) {
-  val shown = progress.coerceIn(0.02F, 1F)
-  Box(modifier.height(14.dp), contentAlignment = Alignment.CenterStart) {
-    Box(
-      Modifier.fillMaxWidth()
-        .height(6.dp)
-        .clip(CircleShape)
-        .background(Color.White.copy(alpha = 0.14F)),
-    )
+  val density = LocalDensity.current
+  val stroke = remember(density) { Stroke(width = with(density) { 5.dp.toPx() }, cap = StrokeCap.Round) }
+  val amplitude =
+    ProgressWave.Amplitude * 1.6F /
+      ((WavyProgressIndicatorDefaults.LinearContainerHeight - 5.dp) / 2)
+  Box(modifier, contentAlignment = Alignment.CenterStart) {
     GlowHalo(
       color = glow,
       shape = CircleShape,
-      blur = 8.dp,
-      alpha = 0.9F,
-      modifier = Modifier.fillMaxWidth(shown).height(8.dp),
+      blur = 10.dp,
+      alpha = 0.7F,
+      modifier = Modifier.fillMaxWidth(progress.coerceIn(0.02F, 1F)).height(8.dp),
     )
-    Box(Modifier.fillMaxWidth(shown).height(6.dp).clip(CircleShape).background(glow))
+    LinearWavyProgressIndicator(
+      progress = { progress },
+      modifier = Modifier.fillMaxWidth(),
+      color = glow,
+      trackColor = glow.copy(alpha = 0.22F),
+      stroke = stroke,
+      trackStroke = stroke,
+      amplitude = { if (playing) amplitude else 0F },
+      wavelength = 26.dp,
+      waveSpeed = 26.dp * ProgressWave.WavesPerSecond * 2,
+    )
   }
 }
 
@@ -418,14 +452,16 @@ internal fun UpNextShelf(
           )
           val number = book.series?.let { SeriesNumber.find(it)?.value }
           if (number != null) {
+            val accent = MaterialTheme.colorScheme.primary
             Text(
               text = number,
               style = MaterialTheme.typography.labelLargeEmphasized,
-              color = Color.White,
+              color = MaterialTheme.colorScheme.onPrimary,
               modifier =
                 Modifier.padding(6.dp)
-                  .background(Color.Black.copy(alpha = 0.5F), CircleShape)
-                  .border(1.dp, Color.White.copy(alpha = 0.25F), CircleShape)
+                  .glowBehind(accent.copy(alpha = 0.7F), CircleShape, 8.dp)
+                  .background(accent, CircleShape)
+                  .border(1.dp, Color.White.copy(alpha = 0.35F), CircleShape)
                   .padding(horizontal = 9.dp, vertical = 2.dp),
             )
           }
@@ -453,12 +489,12 @@ internal fun UpNextShelf(
 
 internal val ShelfTileWidth = 132.dp
 
-private val GlassRim = Color.White.copy(alpha = 0.16F)
+private val HeroShape = RoundedCornerShape(32.dp)
 
 @Composable
 private fun glassButtonColors() =
   IconButtonDefaults.filledTonalIconButtonColors(
-    containerColor = Color.White.copy(alpha = 0.12F),
+    containerColor = Color.Transparent,
     contentColor = MaterialTheme.colorScheme.onSurface,
   )
 
@@ -473,24 +509,20 @@ internal fun GlowMiniPlayer(
   onPlayClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val shape = RoundedCornerShape(28.dp)
+  val shape = RoundedCornerShape(percent = 50)
   CoverTheme(cover = book.cover) {
     val glow = MaterialTheme.colorScheme.primary
+    val night = glowNight()
     Box(modifier) {
-      GlowHalo(
-        color = glow,
-        shape = shape,
-        blur = 28.dp,
-        alpha = 0.45F,
-        modifier = Modifier.matchParentSize(),
-      )
       Row(
         modifier =
           Modifier.fillMaxWidth()
+            .glowBehind(glow.copy(alpha = if (night) 0.45F else 0.3F), shape, 22.dp)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.82F))
-            .background(glow.copy(alpha = 0.14F))
-            .border(1.dp, Color.White.copy(alpha = 0.16F), shape)
+            // the books scroll under it, so it's more solid than the other glass
+            .background(if (night) Color(0xFF151827).copy(alpha = 0.9F) else Color.White.copy(alpha = 0.9F))
+            .background(glow.copy(alpha = 0.10F))
+            .border(1.5.dp, glow.copy(alpha = 0.6F), shape)
             .clickable(onClick = onClick)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -499,7 +531,7 @@ internal fun GlowMiniPlayer(
           model = rememberCoverThumbnailRequest(book.cover),
           contentDescription = null,
           contentScale = ContentScale.Crop,
-          modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
+          modifier = Modifier.size(48.dp).clip(CircleShape),
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1F)) {
@@ -519,9 +551,19 @@ internal fun GlowMiniPlayer(
               overflow = TextOverflow.Ellipsis,
             )
           }
+          Spacer(Modifier.height(4.dp))
+          GlowWave(
+            progress = book.progress,
+            playing = playing,
+            glow = glow,
+            modifier = Modifier.fillMaxWidth().padding(end = 4.dp),
+          )
         }
         Spacer(Modifier.width(8.dp))
-        PlayButton(playing = playing, onClick = onPlayClick, size = 48.dp)
+        Box(contentAlignment = Alignment.Center) {
+          GlowHalo(color = glow, shape = CircleShape, blur = 16.dp, alpha = 0.7F, modifier = Modifier.size(44.dp))
+          PlayButton(playing = playing, onClick = onPlayClick, size = 48.dp)
+        }
       }
     }
   }
@@ -536,8 +578,11 @@ internal fun GlowTabs(
   modifier: Modifier = Modifier,
 ) {
   Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val accent = MaterialTheme.colorScheme.primary
+    val night = glowNight()
     tabs.forEachIndexed { index, tab ->
       val active = index == selected
+      val glowAlpha by animateFloatAsState(if (active) 1F else 0F, label = "tabGlow")
       Text(
         text = tab,
         style = MaterialTheme.typography.labelLargeEmphasized,
@@ -545,9 +590,16 @@ internal fun GlowTabs(
           if (active) MaterialTheme.colorScheme.onSurface
           else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier =
-          Modifier.clip(CircleShape)
-            .background(Color.White.copy(alpha = if (active) 0.22F else 0.06F))
-            .border(1.dp, Color.White.copy(alpha = if (active) 0.4F else 0.12F), CircleShape)
+          Modifier.glowBehind(accent.copy(alpha = 0.45F * glowAlpha), CircleShape, 12.dp)
+            .clip(CircleShape)
+            .background(glowGlassFill())
+            .background(accent.copy(alpha = (if (night) 0.22F else 0.14F) * glowAlpha))
+            .border(
+              1.5.dp,
+              if (active) accent.copy(alpha = 0.75F)
+              else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12F),
+              CircleShape,
+            )
             .clickable { onSelect(index) }
             .padding(horizontal = 16.dp, vertical = 8.dp),
       )

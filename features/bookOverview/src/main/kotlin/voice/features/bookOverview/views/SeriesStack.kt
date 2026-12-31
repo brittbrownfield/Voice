@@ -2,6 +2,9 @@
 
 package voice.features.bookOverview.views
 
+import voice.core.ui.CoverTheme
+import voice.core.ui.glowGlass
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -153,6 +156,36 @@ internal fun GridSeries(
   onLongClick: () -> Unit,
   modifier: Modifier = Modifier,
   selected: Boolean? = null,
+  glass: Boolean = false,
+) {
+  // as glass, the card's rim and glow take the color of the front cover
+  if (glass) {
+    CoverTheme(cover = series.covers.firstOrNull()) {
+      GridSeriesTile(
+        series = series,
+        onClick = onClick,
+        onLongClick = onLongClick,
+        selected = selected,
+        modifier =
+          modifier
+            .glowGlass(MaterialTheme.colorScheme.primary, GlassSeriesShape, glow = 0.55F)
+            .padding(6.dp),
+      )
+    }
+  } else {
+    GridSeriesTile(series, onClick, onLongClick, selected, modifier)
+  }
+}
+
+private val GlassSeriesShape = RoundedCornerShape(24.dp)
+
+@Composable
+private fun GridSeriesTile(
+  series: SeriesStackViewState,
+  onClick: () -> Unit,
+  onLongClick: () -> Unit,
+  selected: Boolean?,
+  modifier: Modifier,
 ) {
   LibraryTile(
     selected = selected,
