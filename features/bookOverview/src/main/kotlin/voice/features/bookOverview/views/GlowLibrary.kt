@@ -149,19 +149,8 @@ internal fun GlowCover(
   modifier: Modifier = Modifier,
   glowBlur: Dp = 44.dp,
 ) {
-  Box(modifier) {
-    GlowHalo(
-      color = glow,
-      shape = CoverShape,
-      blur = glowBlur,
-      alpha = 0.95F,
-      modifier =
-        Modifier.fillMaxSize().graphicsLayer {
-          alpha = glowStrength
-          scaleX = 1.08F
-          scaleY = 1.08F
-        },
-    )
+  // drawn behind without a layer, which would cut the blur off into a box around the cover
+  Box(modifier.glowBehind(glow.copy(alpha = 0.85F * glowStrength), CoverShape, glowBlur / 2, filled = true)) {
     BookCover(
       bookId = book.id,
       cover = book.cover,

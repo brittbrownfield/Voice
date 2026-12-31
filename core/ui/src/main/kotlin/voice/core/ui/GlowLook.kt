@@ -98,11 +98,15 @@ fun Modifier.glowGlass(
     .border(rimWidth, rim, shape)
 }
 
-/** A soft blurred ring along [shape]'s edge in [color], spilling past its bounds. */
+/**
+ * A soft blurred ring along [shape]'s edge in [color], spilling past its bounds. [filled] blurs the
+ * whole shape instead, for something solid like a cover.
+ */
 fun Modifier.glowBehind(
   color: Color,
   shape: Shape,
   radius: Dp,
+  filled: Boolean = false,
 ): Modifier =
   drawBehind {
     if (color.alpha <= 0F) return@drawBehind
@@ -111,8 +115,10 @@ fun Modifier.glowBehind(
     val paint =
       android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         this.color = argb
-        style = android.graphics.Paint.Style.STROKE
-        strokeWidth = radius.toPx() * 0.9F
+        if (!filled) {
+          style = android.graphics.Paint.Style.STROKE
+          strokeWidth = radius.toPx() * 0.9F
+        }
         maskFilter = BlurMaskFilter(radius.toPx(), BlurMaskFilter.Blur.NORMAL)
       }
     drawIntoCanvas { it.nativeCanvas.drawPath(path.asAndroidPath(), paint) }
