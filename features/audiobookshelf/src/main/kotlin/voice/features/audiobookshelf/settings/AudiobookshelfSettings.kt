@@ -379,7 +379,7 @@ private fun SyncReport.summary(): String {
       "Last sync: $libraries libraries, $itemsOnServer items, $booksOnServer books, " +
         "$playableOnServer playable on the server"
   }
-  if (booksInVoice != null) lines += "Server books in Voice: $booksInVoice"
+  if (booksInVoice != null) lines += "Server books in Glow Books: $booksInVoice"
   if (problem != null) lines += "Problem: $problem"
   if (lines.isEmpty()) lines += "Last sync finished without library data"
   return lines.joinToString("\n")

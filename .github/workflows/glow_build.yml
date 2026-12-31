@@ -1,4 +1,4 @@
-name: Build Voice Glow
+name: Build Glow Books
 
 on:
   push:
@@ -60,9 +60,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp "$(ls app/build/outputs/apk/foss/release/*.apk | head -n 1)" voice-glow.apk
+          cp "$(ls app/build/outputs/apk/foss/release/*.apk | head -n 1)" glow-books.apk
           gh release delete glow-latest --yes --cleanup-tag || true
-          gh release create glow-latest voice-glow.apk \
-            --title "Voice Glow build ${GITHUB_RUN_NUMBER}" \
+          gh release create glow-latest glow-books.apk \
+            --title "Glow Books build ${GITHUB_RUN_NUMBER}" \
             --notes "Built from commit ${GITHUB_SHA::7}." \
             --latest
